@@ -15,6 +15,28 @@ export function getPromptContentMarks(record: SavedPromptRecord): PromptMark[] {
   return normalizeMarks(record.content, result);
 }
 
+export function reorderGroupSteps<T>(steps: readonly T[], fromIndex: number, toIndex: number): T[] {
+  if (fromIndex < 0 || fromIndex >= steps.length || toIndex < 0 || toIndex >= steps.length || fromIndex === toIndex) {
+    return [...steps];
+  }
+  const next = [...steps];
+  const [moved] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, moved);
+  return next;
+}
+
+export function moveStepUp<T>(steps: readonly T[], index: number): T[] {
+  return reorderGroupSteps(steps, index, index - 1);
+}
+
+export function moveStepDown<T>(steps: readonly T[], index: number): T[] {
+  return reorderGroupSteps(steps, index, index + 1);
+}
+
+export function moveStepToTop<T>(steps: readonly T[], index: number): T[] {
+  return reorderGroupSteps(steps, index, 0);
+}
+
 export function isCollectedPrompt(record: SavedPromptRecord) {
   return record.source !== "creator" && record.source !== "ai-generated";
 }

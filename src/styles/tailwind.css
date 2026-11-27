@@ -4096,3 +4096,239 @@
 .format-highlight { border-bottom: 3px solid #e8c64a; padding-bottom: 1px; }
 .format-text-color { font-weight: 700; border-bottom: 3px solid #1271ff; padding-bottom: 1px; }
 .format-toolbar-divider { flex: 0 0 1px; height: 18px; background: var(--border-strong); margin: 0 2px; }
+
+
+/* Prompt group step badges, reorder controls, and tactile sorting feedback. */
+.step-card {
+  position: relative;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 240ms ease, opacity 160ms ease;
+}
+.step-card.is-dragging {
+  opacity: 0.48;
+  box-shadow: var(--shadow-floating);
+}
+.step-card.is-sort-preview {
+  opacity: 0.62;
+}
+.step-card.is-drop-target {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+.step-card.is-just-moved {
+  border-color: var(--accent-border) !important;
+  box-shadow: 0 0 0 3px var(--accent-soft), 0 10px 24px rgba(4, 103, 251, 0.14);
+}
+.step-card.is-just-pinned {
+  border-color: var(--accent-primary) !important;
+  animation: step-card-pin-glow 760ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.step-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.step-title-group {
+  display: flex;
+  min-width: min(170px, 100%);
+  flex: 1 1 170px;
+  align-items: flex-start;
+  gap: 6px;
+}
+.step-heading {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  line-height: 1.45;
+}
+.step-title-text {
+  min-width: 0;
+  padding-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.step-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 24px;
+  flex: 0 0 22px;
+  margin-left: -4px;
+  border-radius: 7px;
+  color: var(--text-tertiary);
+  cursor: grab;
+  touch-action: none;
+  transition: color 150ms ease, background-color 150ms ease, transform 120ms ease;
+}
+.step-drag-handle:hover:not(:disabled) {
+  background: var(--bg-interactive);
+  color: var(--text-primary);
+}
+.step-drag-handle:active:not(:disabled) {
+  cursor: grabbing;
+  transform: scale(0.92);
+}
+.step-drag-handle:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.step-order-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(96, 165, 250, 0.45);
+  background: rgba(4, 103, 251, 0.16);
+  color: #82baff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease, box-shadow 220ms ease;
+}
+.step-order-badge.is-wide {
+  font-size: 11px;
+  padding: 0 5px;
+}
+.step-order-badge-clip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+}
+.step-order-badge-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.step-pin-halo {
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 2px solid var(--accent-primary);
+  pointer-events: none;
+}
+[data-theme="light"] .step-order-badge,
+:host([data-theme="light"]) .step-order-badge {
+  border-color: rgba(4, 103, 251, 0.42);
+  background: rgba(4, 103, 251, 0.08);
+  color: #0467fb;
+}
+.step-order-badge.is-renumbered {
+  border-color: var(--accent-primary);
+  animation: step-badge-pop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.step-order-badge.is-moved,
+[data-theme="light"] .step-order-badge.is-moved,
+:host([data-theme="light"]) .step-order-badge.is-moved {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary);
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(4, 103, 251, 0.34);
+  animation: step-badge-pop 440ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.step-order-badge.is-pin-landed,
+[data-theme="light"] .step-order-badge.is-pin-landed,
+:host([data-theme="light"]) .step-order-badge.is-pin-landed {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(4, 103, 251, 0.42);
+  animation: step-badge-pin-pop 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.step-card-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+.step-reorder-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: var(--bg-interactive);
+}
+.step-reorder-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  color: var(--text-secondary);
+  transition: background-color 150ms ease, color 150ms ease, transform 120ms ease, opacity 150ms ease;
+}
+.step-reorder-btn:hover:not(:disabled) {
+  background: var(--bg-surface-3);
+  color: var(--text-primary);
+}
+.step-reorder-btn-pin:hover:not(:disabled) {
+  background: var(--accent-soft);
+  color: var(--accent-primary);
+}
+.step-reorder-btn:active:not(:disabled) {
+  transform: scale(0.88);
+}
+.step-reorder-btn:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+.step-action-btn {
+  width: 34px;
+  height: 34px;
+}
+
+@keyframes step-badge-pop {
+  0% { transform: scale(1); }
+  38% { transform: scale(1.22); }
+  72% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+@keyframes step-badge-pin-pop {
+  0% { transform: scale(1) rotate(0deg); }
+  32% { transform: scale(1.3) rotate(-10deg); }
+  64% { transform: scale(0.94) rotate(5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes step-pin-halo {
+  0% { transform: scale(0.92); opacity: 0.85; }
+  100% { transform: scale(1.85); opacity: 0; }
+}
+@keyframes step-card-pin-glow {
+  0% { box-shadow: 0 0 0 0 rgba(4, 103, 251, 0.38), 0 14px 30px rgba(4, 103, 251, 0.22); }
+  45% { box-shadow: 0 0 0 4px rgba(4, 103, 251, 0.24), 0 12px 28px rgba(4, 103, 251, 0.16); }
+  100% { box-shadow: 0 0 0 0 rgba(4, 103, 251, 0), 0 0 0 rgba(4, 103, 251, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-order-badge.is-renumbered,
+  .step-order-badge.is-moved,
+  .step-order-badge.is-pin-landed,
+  .step-order-badge.is-pin-landed::after,
+  .step-card.is-just-pinned {
+    animation: none;
+  }
+}

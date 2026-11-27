@@ -1,12 +1,14 @@
 # Codex 跨设备交接（唯一入口）
 
-更新日期：2026-10-27
+更新日期：2026-11-27
 
 最新正式代码：`main`
 
 仓库：`https://github.com/MianTiaoDW/promi-prompt-butler`
 
 ## 先说结论
+
+- 2026-11-27：提示词组步骤新增排序能力（详情预览与新建／编辑弹窗均支持）：每个步骤支持一键置顶、上移、下移、拖动手柄拖拽及方向键／Home 键调整顺序，移动后自动按新顺序重排步骤序号并同步持久化 `group.steps`、格式化正文和重点标记；步骤序号升级为圆圈数字徽章样式（①②③），换位时带有弹簧位移、数字滚动弹跳与置顶蓝光脉冲反馈（遵循减少动态效果设置）。生产构建、单测及 Playwright 隔离浏览器日间／夜间、420／460px 窄屏与刷新持久化验收通过（`scripts/test-step-reordering.cjs`，截图 `output/playwright/step-reorder-light.png` / `step-reorder-dark.png`）。
 
 - 分享版本升级为 `1.5.0`，包含画重点、B 加粗、紧凑工具栏及框外松手触发修复。package／锁文件／manifest 一致，当前说明与打包模板已更新；使用 `scripts/package-test.ps1` 构建分享 ZIP，包内保留安装说明、版本说明、反馈模板及可选 Windows 置顶工具。
 

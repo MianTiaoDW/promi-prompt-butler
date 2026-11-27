@@ -84,3 +84,7 @@ export const ArrowUpToLine = icon("ArrowUpToLine", "supplement", [
   ["path", { d: "M5 3h14", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round" }],
   ["path", { d: "M12 21V8m-5 5 4-4a1.4 1.4 0 0 1 2 0l4 4", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" }]
 ]);
+
+export const ArrowDown = icon("ArrowDown", "supplement", [
+  ["path", { d: "M12 4v15m-5-5 4 4a1.4 1.4 0 0 0 2 0l4-4", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" }]
+]);

@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   Check,
   Download,
+  GripVertical,
   Upload,
   LoaderCircle,
   Plus,
@@ -40,8 +41,9 @@ import type {
 } from "../types/prompt";
 import type { PromptFolder } from "../types/prompt";
 import type { ExtensionSettings } from "../types/settings";
-import { formatPromptGroup, getPromptGroup, getPromptContentMarks } from "../lib/prompt-group";
+import { formatPromptGroup, getPromptGroup, getPromptContentMarks, moveStepDown, moveStepToTop, moveStepUp, reorderGroupSteps } from "../lib/prompt-group";
 import { belongsToFolder, collectPromptToFolder, removePromptFromFolder, moveOrderedId, movePromptToTop, reorderPromptRecords, sortPromptRecords } from "../lib/prompt-organization";
+import { createStepKey, StepOrderBadge, StepReorderControls } from "./PromptGroupSteps";
 import { PromptFolderPicker } from "./PromptFolderPicker";
 import { PromptCard } from "./PromptCard";
 import { PromptPreviewModal } from "./PromptPreviewModal";
@@ -78,13 +80,47 @@ export function FavoritesStudio(props: {
   const [isCreatingPrompt, setIsCreatingPrompt] = useState(false);
   const [editingGroupRecord, setEditingGroupRecord] = useState<SavedPromptRecord | null>(null);
   const [promptNotesDraft, setPromptNotesDraft] = useState("");
-  const [promptStepsDraft, setPromptStepsDraft] = useState<import("../types/prompt").PromptGroup["steps"]>([{ name: "", content: "" }]);
+  const [promptStepsDraft, setPromptStepsDraft] = useState<Array<import("../types/prompt").PromptGroup["steps"][number] & { _key: string }>>(() => [{ _key: createStepKey(), name: "", content: "" }]);
+  const [draftStepFeedback, setDraftStepFeedback] = useState<{ key: string; kind: "move" | "pin"; token: number } | null>(null);
+  const [draggingDraftStepKey, setDraggingDraftStepKey] = useState<string | null>(null);
+  const [dropTargetDraftStepKey, setDropTargetDraftStepKey] = useState<string | null>(null);
+  const draftStepDragBaseRef = useRef<typeof promptStepsDraft>([]);
+  const draftStepFeedbackTimerRef = useRef<number | null>(null);
   const [isSavingPrompt, setIsSavingPrompt] = useState(false);
   const resetPromptDraft = () => {
     setEditingGroupRecord(null);
     setPromptNotesDraft("");
-    setPromptStepsDraft([{ name: "", content: "" }]);
+    setPromptStepsDraft([{ _key: createStepKey(), name: "", content: "" }]);
+    setDraftStepFeedback(null);
+    setDraggingDraftStepKey(null);
+    setDropTargetDraftStepKey(null);
+    draftStepDragBaseRef.current = [];
   };
+  const triggerDraftStepFeedback = (stepKey: string, kind: "move" | "pin") => {
+    if (draftStepFeedbackTimerRef.current) window.clearTimeout(draftStepFeedbackTimerRef.current);
+    setDraftStepFeedback((prev) => ({ key: stepKey, kind, token: (prev?.token ?? 0) + 1 }));
+    draftStepFeedbackTimerRef.current = window.setTimeout(() => {
+      setDraftStepFeedback(null);
+      draftStepFeedbackTimerRef.current = null;
+    }, 760);
+  };
+  const moveDraftStep = (fromIndex: number, toIndex: number, kind: "move" | "pin" = "move") => {
+    if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= promptStepsDraft.length || toIndex >= promptStepsDraft.length) return;
+    const movedKey = promptStepsDraft[fromIndex]?._key;
+    setPromptStepsDraft((current) =>
+      kind === "pin"
+        ? moveStepToTop(current, fromIndex)
+        : toIndex === fromIndex - 1
+          ? moveStepUp(current, fromIndex)
+          : toIndex === fromIndex + 1
+            ? moveStepDown(current, fromIndex)
+            : reorderGroupSteps(current, fromIndex, toIndex)
+    );
+    if (movedKey) triggerDraftStepFeedback(movedKey, kind);
+  };
+  useEffect(() => () => {
+    if (draftStepFeedbackTimerRef.current) window.clearTimeout(draftStepFeedbackTimerRef.current);
+  }, []);
   const [promptTitleDraft, setPromptTitleDraft] = useState("");
   const [previewRecord, setPreviewRecord] = useState<SavedPromptRecord | null>(null);
   const [optimizationRecord, setOptimizationRecord] = useState<SavedPromptRecord | null>(null);
@@ -369,7 +405,10 @@ export function FavoritesStudio(props: {
     setEditingGroupRecord(record);
     setPromptTitleDraft(record.title);
     setPromptNotesDraft(group.notes);
-    setPromptStepsDraft(group.steps.map((step) => ({ ...step })));
+    setPromptStepsDraft(group.steps.map((step) => ({ ...step, _key: createStepKey() })));
+    setDraftStepFeedback(null);
+    setDraggingDraftStepKey(null);
+    setDropTargetDraftStepKey(null);
     setPreviewRecord(null);
     setIsCreatingPrompt(true);
   };
@@ -539,18 +578,130 @@ export function FavoritesStudio(props: {
                 <label className="mb-2 block text-sm text-white/70" htmlFor="prompt-group-notes">备注（可选）</label>
                 <textarea id="prompt-group-notes" value={promptNotesDraft} onChange={(event) => setPromptNotesDraft(event.target.value)} className="form-field mb-4 min-h-[72px] w-full resize-y rounded-xl px-4 py-3 text-sm" placeholder="记录用途、使用顺序或注意事项" />
                 <div className="space-y-3">
-                  {promptStepsDraft.map((step, index) => (
-                    <section key={index} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                      <div className="mb-3 flex items-center justify-between">
-                        <h3 className="text-sm font-medium text-white/90">{index + 1}</h3>
-                        {promptStepsDraft.length > 1 ? <button type="button" className="icon-button" aria-label={`删除第 ${index + 1} 步`} onClick={() => setPromptStepsDraft((current) => current.filter((_, position) => position !== index))}><Trash2 className="h-4 w-4" /></button> : null}
-                      </div>
-                      <input value={step.name} aria-label={`第 ${index + 1} 步名称`} onChange={(event) => setPromptStepsDraft((current) => current.map((item, position) => position === index ? { ...item, name: event.target.value } : item))} placeholder="步骤名称（可选）" className="form-field mb-3 w-full rounded-xl px-3 py-2.5 text-sm" />
-                      <PromptText editable text={step.content} marks={step.marks} aria-label={`第 ${index + 1} 步正文`} onTextChange={(content, marks) => setPromptStepsDraft(current => current.map((item, position) => position === index ? { ...item, content, marks } : item))} onMarksChange={marks => setPromptStepsDraft(current => current.map((item, position) => position === index ? { ...item, marks } : item))} className="form-field min-h-[140px] w-full resize-y rounded-xl px-3 py-3 text-sm leading-6" placeholder="输入这一步的提示词正文" />
-                    </section>
-                  ))}
+                  {(() => {
+                    const displayedDraftSteps = (() => {
+                      if (!draggingDraftStepKey || !dropTargetDraftStepKey || draggingDraftStepKey === dropTargetDraftStepKey) return promptStepsDraft;
+                      const base = draftStepDragBaseRef.current.length ? draftStepDragBaseRef.current : promptStepsDraft;
+                      const fromIndex = base.findIndex((item) => item._key === draggingDraftStepKey);
+                      const toIndex = base.findIndex((item) => item._key === dropTargetDraftStepKey);
+                      return fromIndex >= 0 && toIndex >= 0 && fromIndex !== toIndex ? reorderGroupSteps(base, fromIndex, toIndex) : base;
+                    })();
+                    return displayedDraftSteps.map((step, index) => {
+                      const stepKey = step._key;
+                      const isDragging = draggingDraftStepKey === stepKey;
+                      const isDropTarget = Boolean(dropTargetDraftStepKey && draggingDraftStepKey === stepKey);
+                      const isPreview = Boolean(draggingDraftStepKey && draggingDraftStepKey !== stepKey && promptStepsDraft[index]?._key !== stepKey);
+                      const activeFeedback = draftStepFeedback?.key === stepKey ? draftStepFeedback : null;
+                      const emphasis = activeFeedback?.kind ?? null;
+                      return (
+                        <motion.section
+                          key={stepKey}
+                          layout={reduceMotion ? false : "position"}
+                          initial={false}
+                          animate={
+                            reduceMotion
+                              ? { scale: 1, rotate: 0 }
+                              : isDragging
+                                ? { scale: 1.022, rotate: -0.65 }
+                                : emphasis === "pin"
+                                  ? { scale: [1, 1.024, 0.994, 1], rotate: [0, -0.55, 0.25, 0] }
+                                  : emphasis === "move"
+                                    ? { scale: [1, 1.014, 1], rotate: 0 }
+                                    : { scale: 1, rotate: 0 }
+                          }
+                          transition={emphasis ? { duration: 0.42, ease: [0.22, 1, 0.36, 1] } : { type: "spring", stiffness: 430, damping: 28, mass: 0.78 }}
+                          style={{ zIndex: isDragging ? 30 : emphasis === "pin" ? 20 : emphasis === "move" ? 15 : 1 }}
+                          className={`step-card rounded-2xl border border-white/10 bg-white/[0.03] p-4 ${isDragging ? "is-dragging" : ""} ${isDropTarget ? "is-drop-target" : ""} ${isPreview ? "is-sort-preview" : ""} ${emphasis === "pin" ? "is-just-pinned" : emphasis === "move" ? "is-just-moved" : ""}`}
+                          onDragOver={(event) => {
+                            if (promptStepsDraft.length <= 1 || !event.dataTransfer.types.includes("application/x-prompt-butler-draft-step")) return;
+                            event.preventDefault();
+                            event.dataTransfer.dropEffect = "move";
+                            if (stepKey !== draggingDraftStepKey) setDropTargetDraftStepKey(stepKey);
+                          }}
+                          onDrop={(event) => {
+                            const sourceKey = event.dataTransfer.getData("application/x-prompt-butler-draft-step");
+                            if (!sourceKey) return;
+                            event.preventDefault();
+                            event.stopPropagation();
+                            const base = draftStepDragBaseRef.current.length ? draftStepDragBaseRef.current : promptStepsDraft;
+                            const fromIndex = base.findIndex((item) => item._key === sourceKey);
+                            const toIndex = base.findIndex((item) => item._key === (dropTargetDraftStepKey ?? stepKey));
+                            if (fromIndex >= 0 && toIndex >= 0 && fromIndex !== toIndex) {
+                              setPromptStepsDraft(reorderGroupSteps(base, fromIndex, toIndex));
+                              triggerDraftStepFeedback(sourceKey, toIndex === 0 ? "pin" : "move");
+                            }
+                            setDraggingDraftStepKey(null);
+                            setDropTargetDraftStepKey(null);
+                            draftStepDragBaseRef.current = [];
+                          }}
+                        >
+                          <div className="step-card-header mb-3">
+                            <div className="step-title-group">
+                              {promptStepsDraft.length > 1 ? (
+                                <button
+                                  type="button"
+                                  className="step-drag-handle"
+                                  draggable={!isSavingPrompt}
+                                  disabled={isSavingPrompt}
+                                  title="拖动调整顺序，也可用方向键或 Home 置顶"
+                                  aria-label={`拖动调整第 ${index + 1} 步顺序`}
+                                  onDragStart={(event) => {
+                                    event.stopPropagation();
+                                    event.dataTransfer.setData("application/x-prompt-butler-draft-step", stepKey);
+                                    event.dataTransfer.effectAllowed = "move";
+                                    const card = event.currentTarget.closest("section");
+                                    if (card) event.dataTransfer.setDragImage(card, 24, 24);
+                                    draftStepDragBaseRef.current = promptStepsDraft;
+                                    setDraggingDraftStepKey(stepKey);
+                                  }}
+                                  onDragEnd={() => {
+                                    setDraggingDraftStepKey(null);
+                                    setDropTargetDraftStepKey(null);
+                                    draftStepDragBaseRef.current = [];
+                                  }}
+                                  onKeyDown={(event) => {
+                                    if (event.key === "ArrowUp" && index > 0) {
+                                      event.preventDefault();
+                                      moveDraftStep(index, index - 1, "move");
+                                    } else if (event.key === "ArrowDown" && index < promptStepsDraft.length - 1) {
+                                      event.preventDefault();
+                                      moveDraftStep(index, index + 1, "move");
+                                    } else if (event.key === "Home" && index > 0) {
+                                      event.preventDefault();
+                                      moveDraftStep(index, 0, "pin");
+                                    }
+                                  }}
+                                >
+                                  <GripVertical className="h-4 w-4" />
+                                </button>
+                              ) : null}
+                              <h3 className="step-heading text-sm font-medium text-white/90">
+                                <StepOrderBadge number={index + 1} emphasis={emphasis} pulseToken={activeFeedback?.token ?? 0} />
+                                <span className="step-title-text">步骤</span>
+                              </h3>
+                            </div>
+                            <div className="step-card-controls">
+                              {promptStepsDraft.length > 1 ? (
+                                <StepReorderControls
+                                  index={index}
+                                  total={promptStepsDraft.length}
+                                  disabled={isSavingPrompt}
+                                  onMoveToTop={() => moveDraftStep(index, 0, "pin")}
+                                  onMoveUp={() => moveDraftStep(index, index - 1, "move")}
+                                  onMoveDown={() => moveDraftStep(index, index + 1, "move")}
+                                />
+                              ) : null}
+                              {promptStepsDraft.length > 1 ? <button type="button" className="icon-button step-action-btn" aria-label={`删除第 ${index + 1} 步`} onClick={() => setPromptStepsDraft((current) => current.filter((item) => item._key !== stepKey))}><Trash2 className="h-3.5 w-3.5" /></button> : null}
+                            </div>
+                          </div>
+                          <input value={step.name} aria-label={`第 ${index + 1} 步名称`} onChange={(event) => setPromptStepsDraft((current) => current.map((item) => item._key === stepKey ? { ...item, name: event.target.value } : item))} placeholder="步骤名称（可选）" className="form-field mb-3 w-full rounded-xl px-3 py-2.5 text-sm" />
+                          <PromptText editable text={step.content} marks={step.marks} aria-label={`第 ${index + 1} 步正文`} onTextChange={(content, marks) => setPromptStepsDraft(current => current.map((item) => item._key === stepKey ? { ...item, content, marks } : item))} onMarksChange={marks => setPromptStepsDraft(current => current.map((item) => item._key === stepKey ? { ...item, marks } : item))} className="form-field min-h-[140px] w-full resize-y rounded-xl px-3 py-3 text-sm leading-6" placeholder="输入这一步的提示词正文" />
+                        </motion.section>
+                      );
+                    });
+                  })()}
                 </div>
-                <button type="button" className="ghost-button mt-3 w-full py-3 text-sm" onClick={() => setPromptStepsDraft((current) => [...current, { name: "", content: "" }])}><Plus className="h-4 w-4" />新增提示词步骤</button>
+                <button type="button" className="ghost-button mt-3 w-full py-3 text-sm" onClick={() => setPromptStepsDraft((current) => [...current, { _key: createStepKey(), name: "", content: "" }])}><Plus className="h-4 w-4" />新增提示词步骤</button>
                 <div className="mt-4 flex justify-end gap-3">
                   <button
                     type="button"
