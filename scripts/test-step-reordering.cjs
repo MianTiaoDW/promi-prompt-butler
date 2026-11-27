@@ -246,19 +246,28 @@ async function runBrowserChecks() {
       fs.mkdirSync(path.resolve(__dirname, "../output/playwright"), { recursive: true });
       await page.screenshot({ path: path.resolve(__dirname, `../output/playwright/step-reorder-${theme}.png`) });
 
-      // Check narrow viewport 420px layout bounds (no button overflow)
+      // Check narrow viewport 420px layout bounds (no button overflow & toolbar at bottom-right)
       await page.setViewportSize({ width: 420, height: 860 });
       await page.waitForTimeout(150);
       const fitsNarrow = await modal.locator(".step-card").evaluateAll((cards) =>
         cards.every((card) => {
           const cardRect = card.getBoundingClientRect();
-          return [...card.querySelectorAll("button")].every((btn) => {
-            const r = btn.getBoundingClientRect();
-            return r.left >= cardRect.left - 1 && r.right <= cardRect.right + 1;
-          });
+          const headerRect = card.querySelector(".step-card-header").getBoundingClientRect();
+          const toolbarRect = card.querySelector(".step-toolbar").getBoundingClientRect();
+          const atBottomRight =
+            toolbarRect.top >= headerRect.bottom - 1 &&
+            toolbarRect.right >= cardRect.right - 24 &&
+            toolbarRect.height <= 36;
+          return (
+            atBottomRight &&
+            [...card.querySelectorAll("button")].every((btn) => {
+              const r = btn.getBoundingClientRect();
+              return r.left >= cardRect.left - 1 && r.right <= cardRect.right + 1;
+            })
+          );
         })
       );
-      assert(fitsNarrow, `All step controls must fit cleanly inside 420px narrow modal (${theme})`);
+      assert(fitsNarrow, `All step controls must fit cleanly at bottom-right inside 420px narrow modal (${theme})`);
 
       // Keyboard reorder on drag handle: Home on step 2 moves it to top
       const secondDragHandle = modal.getByRole("button", { name: "拖动调整第 2 步顺序" });

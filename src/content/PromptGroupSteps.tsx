@@ -139,7 +139,7 @@ export function StepReorderControls({
     <div className="step-reorder-group" role="group" aria-label={`调整第 ${index + 1} 步顺序`}>
       <button
         type="button"
-        className="step-reorder-btn step-reorder-btn-pin"
+        className="step-tool-btn step-tool-btn-pin"
         disabled={disabled || isFirst}
         title={disabledReason || (isFirst ? "已在第 1 步" : "一键置顶到第 1 步")}
         aria-label={`置顶第 ${index + 1} 步`}
@@ -149,7 +149,7 @@ export function StepReorderControls({
       </button>
       <button
         type="button"
-        className="step-reorder-btn"
+        className="step-tool-btn"
         disabled={disabled || isFirst}
         title={disabledReason || (isFirst ? "已在最前" : "上移一步")}
         aria-label={`上移第 ${index + 1} 步`}
@@ -159,7 +159,7 @@ export function StepReorderControls({
       </button>
       <button
         type="button"
-        className="step-reorder-btn"
+        className="step-tool-btn"
         disabled={disabled || isLast}
         title={disabledReason || (isLast ? "已在最后" : "下移一步")}
         aria-label={`下移第 ${index + 1} 步`}
@@ -350,7 +350,7 @@ export function PromptGroupSteps({
               }
             }}
           >
-            <div className="step-card-header mb-3">
+            <div className="step-card-header mb-2.5">
               <div className="step-title-group">
                 {canReorder ? (
                   <button
@@ -392,68 +392,6 @@ export function PromptGroupSteps({
                   <span className="sr-only">第 {index + 1} 步</span>
                   {step.name ? <span className="step-title-text">{step.name}</span> : null}
                 </h3>
-              </div>
-
-              <div className="step-card-controls">
-                {canReorder ? (
-                  <StepReorderControls
-                    index={index}
-                    total={items.length}
-                    disabled={saving || isEditingAny}
-                    disabledReason={isEditingAny ? "请先保存或取消当前编辑" : undefined}
-                    onMoveToTop={() => reorderByIndex(index, 0, "pin")}
-                    onMoveUp={() => reorderByIndex(index, index - 1, "move")}
-                    onMoveDown={() => reorderByIndex(index, index + 1, "move")}
-                  />
-                ) : null}
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <button
-                    type="button"
-                    className="icon-button step-action-btn"
-                    title="复制这一步"
-                    aria-label={`复制第 ${index + 1} 步`}
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(step.content);
-                        showToast("已复制这一步的正文");
-                      } catch {
-                        showToast("复制失败，请重试");
-                      }
-                    }}
-                  >
-                    <Copy className="h-3.5 w-3.5" />
-                  </button>
-                  {onSave && allowEditing ? (
-                    <>
-                      <button
-                        type="button"
-                        className="icon-button step-action-btn"
-                        disabled={saving}
-                        title="编辑这一步"
-                        aria-label={`编辑第 ${index + 1} 步`}
-                        onClick={() => {
-                          setEditingKey(key);
-                          setError("");
-                          setName(step.name);
-                          setContent(step.content);
-                          setMarks(step.marks ?? []);
-                        }}
-                      >
-                        <PencilLine className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        className="icon-button step-action-btn"
-                        disabled={saving || items.length === 1}
-                        title={items.length === 1 ? "至少保留一步" : "删除这一步"}
-                        aria-label={`删除第 ${index + 1} 步`}
-                        onClick={() => void persistSteps(items.filter((entry) => entry.key !== key), { closeEditor: editingKey === key })}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </>
-                  ) : null}
-                </div>
               </div>
             </div>
 
@@ -513,22 +451,90 @@ export function PromptGroupSteps({
                 </div>
               </div>
             ) : (
-              <PromptText
-                text={step.content}
-                marks={step.marks}
-                className="whitespace-pre-wrap break-words text-sm leading-7 text-white/75"
-                onMarksChange={
-                  onSave && !saving
-                    ? async (nextMarks) => {
-                        const nextItems = items.map((entry) =>
-                          entry.key === key ? { key: entry.key, step: { ...entry.step, marks: nextMarks } } : entry
-                        );
-                        setItems(nextItems);
-                        await onSave({ ...group, steps: nextItems.map((entry) => entry.step) });
-                      }
-                    : undefined
-                }
-              />
+              <>
+                <PromptText
+                  text={step.content}
+                  marks={step.marks}
+                  className="whitespace-pre-wrap break-words text-sm leading-7 text-white/75"
+                  onMarksChange={
+                    onSave && !saving
+                      ? async (nextMarks) => {
+                          const nextItems = items.map((entry) =>
+                            entry.key === key ? { key: entry.key, step: { ...entry.step, marks: nextMarks } } : entry
+                          );
+                          setItems(nextItems);
+                          await onSave({ ...group, steps: nextItems.map((entry) => entry.step) });
+                        }
+                      : undefined
+                  }
+                />
+                <footer className="step-card-footer">
+                  <div className="step-toolbar">
+                    {canReorder ? (
+                      <>
+                        <StepReorderControls
+                          index={index}
+                          total={items.length}
+                          disabled={saving || isEditingAny}
+                          disabledReason={isEditingAny ? "请先保存或取消当前编辑" : undefined}
+                          onMoveToTop={() => reorderByIndex(index, 0, "pin")}
+                          onMoveUp={() => reorderByIndex(index, index - 1, "move")}
+                          onMoveDown={() => reorderByIndex(index, index + 1, "move")}
+                        />
+                        <span className="step-toolbar-divider" aria-hidden="true" />
+                      </>
+                    ) : null}
+                    <div className="step-action-group">
+                      <button
+                        type="button"
+                        className="step-tool-btn"
+                        title="复制这一步"
+                        aria-label={`复制第 ${index + 1} 步`}
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(step.content);
+                            showToast("已复制这一步的正文");
+                          } catch {
+                            showToast("复制失败，请重试");
+                          }
+                        }}
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                      </button>
+                      {onSave && allowEditing ? (
+                        <>
+                          <button
+                            type="button"
+                            className="step-tool-btn"
+                            disabled={saving}
+                            title="编辑这一步"
+                            aria-label={`编辑第 ${index + 1} 步`}
+                            onClick={() => {
+                              setEditingKey(key);
+                              setError("");
+                              setName(step.name);
+                              setContent(step.content);
+                              setMarks(step.marks ?? []);
+                            }}
+                          >
+                            <PencilLine className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            className="step-tool-btn step-tool-btn-delete"
+                            disabled={saving || items.length === 1}
+                            title={items.length === 1 ? "至少保留一步" : "删除这一步"}
+                            aria-label={`删除第 ${index + 1} 步`}
+                            onClick={() => void persistSteps(items.filter((entry) => entry.key !== key), { closeEditor: editingKey === key })}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
+                  </div>
+                </footer>
+              </>
             )}
           </motion.section>
         );

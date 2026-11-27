@@ -635,7 +635,7 @@ export function FavoritesStudio(props: {
                             draftStepDragBaseRef.current = [];
                           }}
                         >
-                          <div className="step-card-header mb-3">
+                          <div className="step-card-header mb-2.5">
                             <div className="step-title-group">
                               {promptStepsDraft.length > 1 ? (
                                 <button
@@ -680,8 +680,12 @@ export function FavoritesStudio(props: {
                                 <span className="step-title-text">步骤</span>
                               </h3>
                             </div>
-                            <div className="step-card-controls">
-                              {promptStepsDraft.length > 1 ? (
+                          </div>
+                          <input value={step.name} aria-label={`第 ${index + 1} 步名称`} onChange={(event) => setPromptStepsDraft((current) => current.map((item) => item._key === stepKey ? { ...item, name: event.target.value } : item))} placeholder="步骤名称（可选）" className="form-field mb-3 w-full rounded-xl px-3 py-2.5 text-sm" />
+                          <PromptText editable text={step.content} marks={step.marks} aria-label={`第 ${index + 1} 步正文`} onTextChange={(content, marks) => setPromptStepsDraft(current => current.map((item) => item._key === stepKey ? { ...item, content, marks } : item))} onMarksChange={marks => setPromptStepsDraft(current => current.map((item) => item._key === stepKey ? { ...item, marks } : item))} className="form-field min-h-[140px] w-full resize-y rounded-xl px-3 py-3 text-sm leading-6" placeholder="输入这一步的提示词正文" />
+                          {promptStepsDraft.length > 1 ? (
+                            <footer className="step-card-footer">
+                              <div className="step-toolbar">
                                 <StepReorderControls
                                   index={index}
                                   total={promptStepsDraft.length}
@@ -690,12 +694,13 @@ export function FavoritesStudio(props: {
                                   onMoveUp={() => moveDraftStep(index, index - 1, "move")}
                                   onMoveDown={() => moveDraftStep(index, index + 1, "move")}
                                 />
-                              ) : null}
-                              {promptStepsDraft.length > 1 ? <button type="button" className="icon-button step-action-btn" aria-label={`删除第 ${index + 1} 步`} onClick={() => setPromptStepsDraft((current) => current.filter((item) => item._key !== stepKey))}><Trash2 className="h-3.5 w-3.5" /></button> : null}
-                            </div>
-                          </div>
-                          <input value={step.name} aria-label={`第 ${index + 1} 步名称`} onChange={(event) => setPromptStepsDraft((current) => current.map((item) => item._key === stepKey ? { ...item, name: event.target.value } : item))} placeholder="步骤名称（可选）" className="form-field mb-3 w-full rounded-xl px-3 py-2.5 text-sm" />
-                          <PromptText editable text={step.content} marks={step.marks} aria-label={`第 ${index + 1} 步正文`} onTextChange={(content, marks) => setPromptStepsDraft(current => current.map((item) => item._key === stepKey ? { ...item, content, marks } : item))} onMarksChange={marks => setPromptStepsDraft(current => current.map((item) => item._key === stepKey ? { ...item, marks } : item))} className="form-field min-h-[140px] w-full resize-y rounded-xl px-3 py-3 text-sm leading-6" placeholder="输入这一步的提示词正文" />
+                                <span className="step-toolbar-divider" aria-hidden="true" />
+                                <div className="step-action-group">
+                                  <button type="button" className="step-tool-btn step-tool-btn-delete" title="删除这一步" aria-label={`删除第 ${index + 1} 步`} onClick={() => setPromptStepsDraft((current) => current.filter((item) => item._key !== stepKey))}><Trash2 className="h-3.5 w-3.5" /></button>
+                                </div>
+                              </div>
+                            </footer>
+                          ) : null}
                         </motion.section>
                       );
                     });

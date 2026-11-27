@@ -4254,51 +4254,77 @@
   animation: step-badge-pin-pop 520ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.step-card-controls {
+.step-card-footer {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
-  margin-left: auto;
+  margin-top: 10px;
 }
-.step-reorder-group {
+.step-toolbar {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--border-default);
+  padding: 2px 3px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
   border-radius: 999px;
-  background: var(--bg-interactive);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
 }
-.step-reorder-btn {
+[data-theme="light"] .step-toolbar,
+:host([data-theme="light"]) .step-toolbar {
+  border-color: rgba(28, 31, 37, 0.08);
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 1px 4px rgba(28, 31, 37, 0.05);
+}
+.step-reorder-group,
+.step-action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.step-toolbar-divider {
+  width: 1px;
+  height: 14px;
+  margin: 0 3px;
+  background: var(--border-strong);
+  flex-shrink: 0;
+}
+.step-tool-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   border-radius: 999px;
   color: var(--text-secondary);
   transition: background-color 150ms ease, color 150ms ease, transform 120ms ease, opacity 150ms ease;
 }
-.step-reorder-btn:hover:not(:disabled) {
+.step-tool-btn:hover:not(:disabled) {
   background: var(--bg-surface-3);
   color: var(--text-primary);
 }
-.step-reorder-btn-pin:hover:not(:disabled) {
+[data-theme="light"] .step-tool-btn:hover:not(:disabled),
+:host([data-theme="light"]) .step-tool-btn:hover:not(:disabled) {
+  background: rgba(28, 31, 37, 0.075);
+}
+.step-tool-btn-pin:hover:not(:disabled),
+[data-theme="light"] .step-tool-btn-pin:hover:not(:disabled),
+:host([data-theme="light"]) .step-tool-btn-pin:hover:not(:disabled) {
   background: var(--accent-soft);
   color: var(--accent-primary);
 }
-.step-reorder-btn:active:not(:disabled) {
+.step-tool-btn-delete:hover:not(:disabled),
+[data-theme="light"] .step-tool-btn-delete:hover:not(:disabled),
+:host([data-theme="light"]) .step-tool-btn-delete:hover:not(:disabled) {
+  background: rgba(248, 113, 113, 0.14);
+  color: var(--status-error);
+}
+.step-tool-btn:active:not(:disabled) {
   transform: scale(0.88);
 }
-.step-reorder-btn:disabled {
+.step-tool-btn:disabled {
   opacity: 0.28;
   cursor: not-allowed;
-}
-.step-action-btn {
-  width: 34px;
-  height: 34px;
 }
 
 @keyframes step-badge-pop {
