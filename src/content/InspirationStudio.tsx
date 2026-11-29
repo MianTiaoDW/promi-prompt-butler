@@ -23,6 +23,7 @@ import {
   X
 } from "../components/PromiIcons";
 import { getFolderColor } from "../lib/folder-colors";
+import { moveOrderedId } from "../lib/prompt-organization";
 import {
   CAPTURE_MODE_LABELS,
   createInspirationFolder,
@@ -38,8 +39,10 @@ import {
   pickInspirationFolder,
   pingInspirationHost,
   renameInspirationFolder,
+  reorderInspirationFolders,
   saveInspirationConfig,
   saveInspirationImage,
+  sortInspirationFolders,
   updateInspirationFolderMeta,
   validateInspirationFolderName
 } from "../lib/inspiration-library";
@@ -53,6 +56,7 @@ import type {
 } from "../types/inspiration";
 
 const INTERNAL_DRAG_MIME = "application/x-promi-inspiration-ids";
+const FOLDER_DRAG_MIME = "application/x-promi-inspiration-folder";
 
 interface InspirationStudioProps {
   config: InspirationConfig;
@@ -162,9 +166,56 @@ export function InspirationStudio({
 
   const [draggingIds, setDraggingIds] = useState<string[]>([]);
   const [dropFolderTarget, setDropFolderTarget] = useState<string | null>(null);
+  const [draggingFolder, setDraggingFolder] = useState<string | null>(null);
+  const [dropFolderSortTarget, setDropFolderSortTarget] = useState<string | null>(null);
+  const folderDragOrderRef = useRef<string[]>([]);
+  const folderDragEndedAtRef = useRef(0);
+  const folderSortingRef = useRef(false);
+  const folderDroppingRef = useRef(false);
   const [dropBackToRoot, setDropBackToRoot] = useState(false);
   const [isExternalDragOver, setIsExternalDragOver] = useState(false);
   const externalDragDepthRef = useRef(0);
+
+  const finishFolderDrag = () => {
+    if (folderDroppingRef.current) return;
+    setDraggingFolder(null);
+    setDropFolderSortTarget(null);
+    folderDragOrderRef.current = [];
+  };
+
+  const previewFolders = useMemo(() => {
+    if (!draggingFolder || !dropFolderSortTarget) return folders;
+    const byName = new Map(folders.map((folder) => [folder.name, folder]));
+    const originalNames = folderDragOrderRef.current.length
+      ? folderDragOrderRef.current
+      : folders.map((folder) => folder.name);
+    const previewNames = moveOrderedId(originalNames, draggingFolder, dropFolderSortTarget);
+    return [
+      ...previewNames.filter((name) => byName.has(name)).map((name) => byName.get(name)!),
+      ...folders.filter((folder) => !originalNames.includes(folder.name))
+    ];
+  }, [draggingFolder, dropFolderSortTarget, folders]);
+
+  const moveInspirationFolderOrder = async (sourceName: string, targetName: string) => {
+    if (sourceName === targetName || folderSortingRef.current) return;
+    folderSortingRef.current = true;
+    try {
+      const baseNames = folderDragOrderRef.current.length
+        ? folderDragOrderRef.current
+        : folders.map((folder) => folder.name);
+      const nextNames = moveOrderedId(baseNames, sourceName, targetName);
+      const nextConfig = await reorderInspirationFolders(nextNames);
+      const nextFolders = sortInspirationFolders(folders, nextConfig.folderMeta);
+      setFolders(nextFolders);
+      onFoldersSync?.(nextFolders);
+      onConfigChange(nextConfig);
+      showToast("文件夹顺序已保存");
+    } catch {
+      showToast("保存文件夹顺序失败，请重试", "error");
+    } finally {
+      folderSortingRef.current = false;
+    }
+  };
 
   const [hoverPreview, setHoverPreview] = useState<{ item: InspirationImageItem; rect: DOMRect; url: string | null } | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
@@ -417,7 +468,12 @@ export function InspirationStudio({
   );
 
   const handleExternalDrop = async (event: DragEvent<HTMLElement>, explicitFolder?: string) => {
-    if (event.dataTransfer.types.includes(INTERNAL_DRAG_MIME)) return;
+    if (
+      event.dataTransfer.types.includes(INTERNAL_DRAG_MIME) ||
+      event.dataTransfer.types.includes(FOLDER_DRAG_MIME)
+    ) {
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     externalDragDepthRef.current = 0;
@@ -707,17 +763,32 @@ export function InspirationStudio({
       ref={rootRef}
       className={`inspiration-studio ${isExternalDragOver ? "is-external-drag" : ""}`}
       onDragEnter={(event) => {
-        if (event.dataTransfer.types.includes(INTERNAL_DRAG_MIME)) return;
+        if (
+          event.dataTransfer.types.includes(INTERNAL_DRAG_MIME) ||
+          event.dataTransfer.types.includes(FOLDER_DRAG_MIME)
+        ) {
+          return;
+        }
         externalDragDepthRef.current += 1;
         setIsExternalDragOver(true);
       }}
       onDragOver={(event) => {
-        if (event.dataTransfer.types.includes(INTERNAL_DRAG_MIME)) return;
+        if (
+          event.dataTransfer.types.includes(INTERNAL_DRAG_MIME) ||
+          event.dataTransfer.types.includes(FOLDER_DRAG_MIME)
+        ) {
+          return;
+        }
         event.preventDefault();
         event.dataTransfer.dropEffect = "copy";
       }}
       onDragLeave={(event) => {
-        if (event.dataTransfer.types.includes(INTERNAL_DRAG_MIME)) return;
+        if (
+          event.dataTransfer.types.includes(INTERNAL_DRAG_MIME) ||
+          event.dataTransfer.types.includes(FOLDER_DRAG_MIME)
+        ) {
+          return;
+        }
         externalDragDepthRef.current = Math.max(0, externalDragDepthRef.current - 1);
         if (externalDragDepthRef.current === 0) setIsExternalDragOver(false);
       }}
@@ -1018,21 +1089,61 @@ export function InspirationStudio({
         <section className="inspiration-folders-section" aria-label="置顶文件夹">
           <div className="inspiration-section-label">
             <span>文件夹（默认置顶）</span>
-            <small>支持将单张或多选散图直接拖入</small>
+            <small>支持拖动文件夹排序，也可将散图拖入</small>
           </div>
           <div className="prompt-folder-grid folder-float-grid">
-            {folders.map((folder) => {
+            {previewFolders.map((folder, index) => {
               const isRenaming = renamingFolder === folder.name;
-              const isDropTarget = dropFolderTarget === folder.name;
+              const isImageDropTarget = !draggingFolder && dropFolderTarget === folder.name;
+              const isFolderDragging = draggingFolder === folder.name;
+              const isFolderDropTarget = Boolean(dropFolderSortTarget && draggingFolder === folder.name);
+              const isFolderSortPreview = Boolean(
+                draggingFolder && draggingFolder !== folder.name && folders[index]?.name !== folder.name
+              );
               const dropCount = draggingIds.length;
               return (
                 <motion.article
                   key={folder.name}
+                  draggable={!isRenaming}
+                  onDragStartCapture={(event) => {
+                    if ((event.target as HTMLElement).closest(".collection-folder-actions")) {
+                      event.preventDefault();
+                      return;
+                    }
+                    event.stopPropagation();
+                    clearHoverPreview();
+                    event.dataTransfer.setData(FOLDER_DRAG_MIME, folder.name);
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setDragImage(event.currentTarget, 24, 24);
+                    folderDragOrderRef.current = folders.map((item) => item.name);
+                    setDraggingFolder(folder.name);
+                  }}
+                  onDragEndCapture={() => {
+                    folderDragEndedAtRef.current = Date.now();
+                    finishFolderDrag();
+                  }}
                   layout={reduceMotion ? false : "position"}
-                  animate={{ scale: !reduceMotion && isDropTarget ? 1.05 : 1 }}
-                  transition={{ type: "spring", stiffness: 420, damping: 24 }}
-                  className={`${hoveredFolder === folder.name ? "is-hovered" : ""} ${isDropTarget ? "is-folder-drop-active" : ""}`}
+                  initial={false}
+                  animate={{
+                    scale: !reduceMotion
+                      ? isFolderDragging
+                        ? 1.045
+                        : isImageDropTarget
+                          ? 1.05
+                          : 1
+                      : 1,
+                    rotate: !reduceMotion && isFolderDragging ? -1.5 : 0
+                  }}
+                  transition={{ type: "spring", stiffness: 420, damping: 23, mass: 0.8 }}
+                  className={`${hoveredFolder === folder.name && !draggingFolder ? "is-hovered" : ""} ${isFolderDragging ? "is-dragging" : ""} ${isFolderDropTarget ? "is-drop-target" : ""} ${isFolderSortPreview ? "is-sort-preview" : ""} ${isImageDropTarget ? "is-folder-drop-active" : ""}`}
                   onDragOver={(event) => {
+                    if (event.dataTransfer.types.includes(FOLDER_DRAG_MIME)) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      event.dataTransfer.dropEffect = "move";
+                      if (folder.name !== draggingFolder) setDropFolderSortTarget(folder.name);
+                      return;
+                    }
                     event.preventDefault();
                     event.stopPropagation();
                     event.dataTransfer.dropEffect = event.dataTransfer.types.includes(INTERNAL_DRAG_MIME) ? "move" : "copy";
@@ -1045,6 +1156,18 @@ export function InspirationStudio({
                   }}
                   onDrop={(event) => {
                     setDropFolderTarget(null);
+                    const sourceFolder = event.dataTransfer.getData(FOLDER_DRAG_MIME);
+                    if (sourceFolder) {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      const targetFolder = dropFolderSortTarget ?? folder.name;
+                      folderDroppingRef.current = true;
+                      void moveInspirationFolderOrder(sourceFolder, targetFolder).finally(() => {
+                        folderDroppingRef.current = false;
+                        finishFolderDrag();
+                      });
+                      return;
+                    }
                     if (event.dataTransfer.types.includes(INTERNAL_DRAG_MIME)) {
                       event.preventDefault();
                       event.stopPropagation();
@@ -1059,11 +1182,11 @@ export function InspirationStudio({
                 >
                   <InspirationFolderCard
                     folder={folder}
-                    disabled={isRenaming}
-                    isDropHover={isDropTarget}
+                    disabled={Boolean(draggingFolder) || isRenaming}
+                    isDropHover={isImageDropTarget}
                     dropBadgeText={dropCount > 1 ? `移入 ${dropCount} 张` : `放入「${folder.name}」`}
                     onOpen={() => {
-                      if (!isRenaming) {
+                      if (!isRenaming && !draggingFolder && Date.now() - folderDragEndedAtRef.current > 250) {
                         clearHoverPreview();
                         onActiveFolderChange(folder.name);
                         setSelectedIds([]);

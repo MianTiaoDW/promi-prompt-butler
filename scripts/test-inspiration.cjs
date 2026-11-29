@@ -405,11 +405,34 @@ async function runBrowserChecks() {
       await page.getByRole("button", { name: "保存路径并启用" }).click();
       await page.locator(".inspiration-image-grid .inspiration-image-tile").first().waitFor();
 
-      // 3. Create folder 张三 and verify it renders pinned above loose images
+      // 3. Create folders 张三 & 李四 and verify folders render pinned above loose images + support drag-to-reorder
       await page.getByRole("button", { name: "新建灵感文件夹" }).click();
       await page.getByLabel("新建灵感文件夹名称").fill("张三");
       await page.getByRole("button", { name: "确认新建灵感文件夹" }).click();
       await page.locator(".inspiration-folders-section").getByText("张三").waitFor();
+
+      await page.getByRole("button", { name: "新建灵感文件夹" }).click();
+      await page.getByLabel("新建灵感文件夹名称").fill("李四");
+      await page.getByRole("button", { name: "确认新建灵感文件夹" }).click();
+      await page.locator(".inspiration-folders-section").getByText("李四").waitFor();
+
+      // Drag 李四 onto 张三 to reorder folders and verify order updates & persists
+      const folderArticles = page.locator(".inspiration-folders-section .prompt-folder-grid > article");
+      assert.deepEqual(
+        await folderArticles.locator(".folder-float__label").allTextContents(),
+        ["张三", "李四"]
+      );
+      await folderArticles.nth(1).dragTo(folderArticles.nth(0));
+      await page.waitForFunction(() => {
+        const labels = [...document.querySelectorAll(".inspiration-folders-section .folder-float__label")].map((el) => el.textContent.trim());
+        return labels[0] === "李四" && labels[1] === "张三";
+      });
+      // Drag 张三 back to first so downstream assertions still find 张三 as first folder
+      await folderArticles.nth(1).dragTo(folderArticles.nth(0));
+      await page.waitForFunction(() => {
+        const labels = [...document.querySelectorAll(".inspiration-folders-section .folder-float__label")].map((el) => el.textContent.trim());
+        return labels[0] === "张三" && labels[1] === "李四";
+      });
 
       const folderAboveImages = await page.evaluate(() => {
         const folderRect = document.querySelector(".inspiration-folders-section").getBoundingClientRect();

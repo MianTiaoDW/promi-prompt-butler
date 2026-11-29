@@ -66,6 +66,15 @@ export async function renameInspirationFolderMeta(oldName: string, newName: stri
   return saveInspirationConfig({ folderMeta: nextMeta });
 }
 
+export async function reorderInspirationFolders(orderedNames: string[]): Promise<InspirationConfig> {
+  const current = await getInspirationConfig();
+  const nextMeta = { ...current.folderMeta };
+  orderedNames.forEach((name, order) => {
+    nextMeta[name] = { ...(nextMeta[name] ?? {}), order };
+  });
+  return saveInspirationConfig({ folderMeta: nextMeta });
+}
+
 export function sortInspirationFolders(folders: InspirationFolder[], folderMeta: Record<string, InspirationFolderMeta>): InspirationFolder[] {
   return [...folders]
     .map((folder, index) => ({
