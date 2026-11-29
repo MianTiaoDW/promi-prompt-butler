@@ -3883,8 +3883,17 @@
 .image-preview-actions { width: max-content; max-width: 85vw; }
 .image-preview-actions > button { flex: 0 0 auto; white-space: nowrap; }
 .image-preview-actions > button > svg { flex-shrink: 0; }
-.image-preview-actions > .image-preview-copy { color: #fff; }
-.image-preview-actions > .image-preview-copy:hover { color: #fff; }
+.image-preview-actions > .image-preview-copy {
+  border-color: rgba(255, 255, 255, .24);
+  background: rgba(20, 26, 38, .68);
+  color: #fff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+.image-preview-actions > .image-preview-copy:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, .38);
+  background: rgba(20, 26, 38, .86);
+  color: #fff;
+}
 
 .gradient-button.prompt-add-button,
 [data-theme="light"] .gradient-button.prompt-add-button,
