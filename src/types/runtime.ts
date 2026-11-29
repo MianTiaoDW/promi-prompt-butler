@@ -144,11 +144,95 @@ export interface CleanupExampleImagesMessage {
   payload: { validPromptIds: string[] };
 }
 
+export interface InspirationPingMessage {
+  type: "inspiration:ping";
+}
+export interface InspirationPickFolderMessage {
+  type: "inspiration:pick-folder";
+  payload?: { initialPath?: string };
+}
+export interface InspirationOpenFolderMessage {
+  type: "inspiration:open-folder";
+  payload: { rootDir: string; folderName?: string };
+}
+export interface InspirationListMessage {
+  type: "inspiration:list";
+  payload: { storageMode: "native" | "browser"; rootDir: string };
+}
+export interface InspirationCreateFolderMessage {
+  type: "inspiration:create-folder";
+  payload: { storageMode: "native" | "browser"; rootDir: string; folderName: string };
+}
+export interface InspirationRenameFolderMessage {
+  type: "inspiration:rename-folder";
+  payload: { storageMode: "native" | "browser"; rootDir: string; oldName: string; newName: string };
+}
+export interface InspirationDeleteFolderMessage {
+  type: "inspiration:delete-folder";
+  payload: { storageMode: "native" | "browser"; rootDir: string; folderName: string };
+}
+export interface InspirationSaveImageMessage {
+  type: "inspiration:save-image";
+  payload: {
+    storageMode: "native" | "browser";
+    rootDir: string;
+    folderName?: string;
+    dataUrl?: string;
+    sourceUrl?: string;
+    fileName?: string;
+    prefix?: string;
+  };
+}
+export interface InspirationMoveImagesMessage {
+  type: "inspiration:move-images";
+  payload: { storageMode: "native" | "browser"; rootDir: string; relativePaths: string[]; targetFolder: string };
+}
+export interface InspirationDeleteImagesMessage {
+  type: "inspiration:delete-images";
+  payload: { storageMode: "native" | "browser"; rootDir: string; relativePaths: string[] };
+}
+export interface InspirationThumbnailMessage {
+  type: "inspiration:thumbnail";
+  payload: { storageMode: "native" | "browser"; rootDir: string; relativePath: string; maxSize?: number };
+}
+export interface InspirationReadImageMessage {
+  type: "inspiration:read-image";
+  payload: { storageMode: "native" | "browser"; rootDir: string; relativePath: string; maxDimension?: number };
+}
+export interface InspirationClipboardCheckMessage {
+  type: "inspiration:clipboard-check";
+  payload: {
+    lastSequence?: number;
+    lastHash?: string;
+    seedOnly?: boolean;
+    autoCommitRootDir?: string;
+    autoCommitFolder?: string;
+  };
+}
+export interface InspirationClipboardCommitMessage {
+  type: "inspiration:clipboard-commit";
+  payload: { rootDir: string; folderName?: string; hash: string };
+}
+
 export type RuntimeRequestMessage =
   | { type: "tutorial:open-main"; chapter: number }
   | { type: "image-history:read" }
   | { type: "image-history:clear" }
   | { type: "storage:merge-collection"; payload: import("../lib/collection-storage").CollectionChange }
+  | InspirationPingMessage
+  | InspirationPickFolderMessage
+  | InspirationOpenFolderMessage
+  | InspirationListMessage
+  | InspirationCreateFolderMessage
+  | InspirationRenameFolderMessage
+  | InspirationDeleteFolderMessage
+  | InspirationSaveImageMessage
+  | InspirationMoveImagesMessage
+  | InspirationDeleteImagesMessage
+  | InspirationThumbnailMessage
+  | InspirationReadImageMessage
+  | InspirationClipboardCheckMessage
+  | InspirationClipboardCommitMessage
   | TestProviderConnectionMessage
   | DetectProviderModelsMessage
   | GeneratePromptMessage

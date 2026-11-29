@@ -6,9 +6,19 @@ import { NewUserTutorial } from "./NewUserTutorial";
 import { TUTORIAL_SEEN_KEY, TUTORIAL_STEPS, type TutorialWorkspace } from "../lib/tutorial";
 
 import { confirmInputOnBlankClick, confirmInputOnEnter, startInputComposition, finishInputComposition } from "../lib/enter-confirm";
+import { ClipboardCaptureBar } from "./ClipboardCaptureBar";
 import { FavoritesStudio } from "./FavoritesStudio";
 import { ImageStudio } from "./ImageStudio";
+import { InspirationStudio } from "./InspirationStudio";
 import { RolePromptStudio } from "./RolePromptStudio";
+import {
+  checkInspirationClipboard,
+  commitInspirationClipboard,
+  defaultInspirationConfig,
+  getInspirationConfig,
+  saveInspirationConfig
+} from "../lib/inspiration-library";
+import type { InspirationConfig, InspirationFolder, PendingClipboardCapture } from "../types/inspiration";
 import { useTheme } from "../hooks/useTheme";
 import { ThemeSwitcher } from "./ThemeSwitcher";
 import { FloatingOverlay } from "./FloatingOverlay";
@@ -102,6 +112,16 @@ export function OverlayApp({
   );
   const { value: favorites } = favoritesStorage;
   const [toast, setToast] = useState<ToastEvent | null>(null);
+  const [inspirationConfig, setInspirationConfig] = useState<InspirationConfig>(defaultInspirationConfig);
+  const [activeInspirationFolder, setActiveInspirationFolder] = useState<string | null>(null);
+  const [inspirationFolders, setInspirationFolders] = useState<InspirationFolder[]>([]);
+  const [inspirationRefreshToken, setInspirationRefreshToken] = useState(0);
+  const [pendingCapture, setPendingCapture] = useState<PendingClipboardCapture | null>(null);
+  const [savingCapture, setSavingCapture] = useState(false);
+  const clipboardSeqRef = useRef<number | undefined>(undefined);
+  const clipboardHashRef = useRef<string | undefined>(undefined);
+  const clipboardSeededRef = useRef(false);
+  const clipboardBusyRef = useRef(false);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sessionWriteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sessionRestoredRef = useRef(false);
@@ -117,6 +137,16 @@ export function OverlayApp({
     void migrateLegacyPromptImages().catch((error) => {
       console.warn("[Prompt Butler] 旧图片数据迁移未完成：", error);
     });
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getInspirationConfig().then((stored) => {
+      if (!cancelled) setInspirationConfig(stored);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -145,7 +175,11 @@ export function OverlayApp({
     void storedState.then((stored) => {
       if (cancelled) return;
       popupSessionRef.current = stored;
-      setActiveTab(stored.activeTab === "角色设定" || stored.activeTab === "图像生成" ? stored.activeTab : "收藏");
+      setActiveTab(
+        stored.activeTab === "角色设定" || stored.activeTab === "图像生成" || stored.activeTab === "灵感集"
+          ? stored.activeTab
+          : "收藏"
+      );
       setSearchQuery(stored.searchQuery);
       setAssetFilter(stored.assetFilter);
       if (stored.selectedPromptId) {
@@ -199,7 +233,113 @@ export function OverlayApp({
     ? "identity"
     : activeTab === "图像生成"
       ? "image"
-      : "library";
+      : activeTab === "灵感集"
+        ? "inspiration"
+        : "library";
+
+  // Automatically drop out of continuous auto-capture when leaving 灵感集 so chat screenshots are never captured by accident.
+  useEffect(() => {
+    if (activeWorkspace !== "inspiration" && inspirationConfig.captureMode === "auto") {
+      void saveInspirationConfig({ captureMode: "confirm" }).then((next) => setInspirationConfig(next));
+    }
+  }, [activeWorkspace, inspirationConfig.captureMode]);
+
+  // Poll Windows Native Host clipboard sequence (O(1) kernel sequence counter) for Mode A confirm bar & Mode B auto-capture.
+  useEffect(() => {
+    const canPoll =
+      inspirationConfig.configured &&
+      inspirationConfig.storageMode === "native" &&
+      Boolean(inspirationConfig.rootDir) &&
+      inspirationConfig.captureMode !== "off" &&
+      (isDocumentVisible || appWindow);
+    if (!canPoll) {
+      clipboardSeededRef.current = false;
+      return;
+    }
+
+    let cancelled = false;
+    const poll = async () => {
+      if (cancelled || clipboardBusyRef.current) return;
+      clipboardBusyRef.current = true;
+      try {
+        const isAutoNow = inspirationConfig.captureMode === "auto" && activeWorkspace === "inspiration";
+        const res = await checkInspirationClipboard({
+          lastSequence: clipboardSeqRef.current,
+          lastHash: clipboardHashRef.current,
+          seedOnly: !clipboardSeededRef.current,
+          ...(isAutoNow
+            ? {
+                autoCommitRootDir: inspirationConfig.rootDir,
+                autoCommitFolder: activeInspirationFolder ?? ""
+              }
+            : {})
+        });
+        if (cancelled) return;
+        clipboardSeqRef.current = res.sequence;
+        if (res.hash) clipboardHashRef.current = res.hash;
+        if (!clipboardSeededRef.current) {
+          clipboardSeededRef.current = true;
+          return;
+        }
+        if (res.changed && res.hasImage && res.hash) {
+          if (res.committed) {
+            setInspirationRefreshToken((token) => token + 1);
+            showToast(
+              activeInspirationFolder
+                ? `截图已自动收入「${activeInspirationFolder}」`
+                : "截图已自动收入灵感集"
+            );
+          } else if (res.previewDataUrl) {
+            setPendingCapture({
+              hash: res.hash,
+              sequence: res.sequence,
+              width: res.width ?? 0,
+              height: res.height ?? 0,
+              previewDataUrl: res.previewDataUrl,
+              detectedAt: Date.now()
+            });
+          }
+        }
+      } catch {
+        // Silently ignore transient native host poll errors so UI remains smooth.
+      } finally {
+        clipboardBusyRef.current = false;
+      }
+    };
+
+    void poll();
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 1000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [
+    activeInspirationFolder,
+    activeWorkspace,
+    appWindow,
+    inspirationConfig.captureMode,
+    inspirationConfig.configured,
+    inspirationConfig.rootDir,
+    inspirationConfig.storageMode,
+    isDocumentVisible
+  ]);
+
+  const handleConfirmClipboardCapture = async (folderName: string) => {
+    if (!pendingCapture || savingCapture) return;
+    setSavingCapture(true);
+    try {
+      await commitInspirationClipboard(inspirationConfig, pendingCapture.hash, folderName);
+      setPendingCapture(null);
+      setInspirationRefreshToken((token) => token + 1);
+      showToast(folderName ? `已收入「${folderName}」` : "已收入灵感集");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "保存截图失败，请重试", "error");
+    } finally {
+      setSavingCapture(false);
+    }
+  };
   const isConnectionOnline = isConfigured && settings.connectionStatus === "success";
   const recentQuickPrompts = useMemo(
     () => favorites
@@ -209,11 +349,16 @@ export function OverlayApp({
     [favorites]
   );
 
-  const openWorkspace = (workspace: "identity" | "library" | "image") => {
+  const openWorkspace = (workspace: "identity" | "library" | "inspiration" | "image") => {
     setSearchQuery("");
     setQuickPromptRequest(null);
     if (workspace === "identity") {
       setActiveTab("角色设定");
+      return;
+    }
+
+    if (workspace === "inspiration") {
+      setActiveTab("灵感集");
       return;
     }
 
@@ -372,9 +517,14 @@ export function OverlayApp({
         >
           <nav className="workspace-navigation" aria-label="工作区">
             <RubberSegment
-              items={[{ value: "library", label: "提示词库" }, { value: "identity", label: "创作" }, { value: "image", label: "图像工坊" }]}
+              items={[
+                { value: "library", label: "提示词库" },
+                { value: "inspiration", label: "灵感集" },
+                { value: "identity", label: "创作" },
+                { value: "image", label: "图像工坊" }
+              ]}
               value={activeWorkspace}
-              onChange={(value) => openWorkspace(value as "identity" | "library" | "image")}
+              onChange={(value) => openWorkspace(value as "identity" | "library" | "inspiration" | "image")}
               trackColor="var(--bg-control-glass)"
               thumbColor="#0467FB"
               textColor="var(--text-primary)"
@@ -481,6 +631,15 @@ export function OverlayApp({
               />
             ) : activeTab === "角色设定" ? (
               <RolePromptStudio settings={settings} isServiceReady={isServiceReady} onOpenImageStudio={() => openWorkspace("image")} />
+            ) : activeTab === "灵感集" ? (
+              <InspirationStudio
+                config={inspirationConfig}
+                onConfigChange={setInspirationConfig}
+                activeFolder={activeInspirationFolder}
+                onActiveFolderChange={setActiveInspirationFolder}
+                refreshToken={inspirationRefreshToken}
+                onFoldersSync={setInspirationFolders}
+              />
             ) : activeTab === "收藏" ? (
               <FavoritesStudio
                 settings={settings}
@@ -524,6 +683,14 @@ export function OverlayApp({
             if (chrome.runtime.lastError) window.open(chrome.runtime.getURL("options.html?tutorial=settings"), "_blank", "noopener");
           });
         }} /> : null}
+        <ClipboardCaptureBar
+          capture={pendingCapture}
+          folders={inspirationFolders}
+          defaultFolder={activeInspirationFolder ?? ""}
+          busy={savingCapture}
+          onSave={(folderName) => void handleConfirmClipboardCapture(folderName)}
+          onDismiss={() => setPendingCapture(null)}
+        />
         <div className="workspace-toast-position">
         <AnimatePresence>
           {toast ? (

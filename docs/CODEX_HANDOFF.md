@@ -1,12 +1,14 @@
 # Codex 跨设备交接（唯一入口）
 
-更新日期：2026-11-27
+更新日期：2026-11-30
 
 最新正式代码：`main`
 
 仓库：`https://github.com/MianTiaoDW/promi-prompt-butler`
 
 ## 先说结论
+
+- 2026-11-30：新增一级工作区「灵感集」（导航顺序为 `提示词库 ｜ 灵感集 ｜ 创作 ｜ 图像工坊`），用于图片型提示词与灵感素材的本地化收藏与整理。首次打开引导设置本机存储目录（支持系统文件夹选择框、修改路径与一键打开资源管理器，未装本地助手时提供浏览器内置空间降级）；文件夹沿用现有彩色文件夹视觉并默认置顶，散图以 1:1 方形缩略图网格展示，悬停浮现原比例独立预览图、移开收回，点击看大图；支持网页/桌面拖拽、Ctrl+V 粘贴、单张及多选批量拖入文件夹；扩展 Windows 本地助手（`native/PromptButler.TopMostHost/FrameworkHost.cs` + `scripts/install-native-host.ps1`）实现本地真实目录镜像同步、删除先移入 Windows 回收站，以及「轻确认 5 秒浮条（防误收聊天截图）+ 连拍自动收图」双模式剪贴板截图捕获。生产构建、C# 助手真实盘/回收站实测、日间/夜间与 420px 窄屏 Playwright 验收通过（`scripts/test-inspiration.cjs`，截图 `output/playwright/inspiration-light.png` / `inspiration-dark.png` / `inspiration-hover-light.png`）。
 
 - 2026-11-27：提示词组步骤新增排序能力（详情预览与新建／编辑弹窗均支持）：每个步骤支持一键置顶、上移、下移、拖动手柄拖拽及方向键／Home 键调整顺序，移动后自动按新顺序重排步骤序号并同步持久化 `group.steps`、格式化正文和重点标记；步骤序号升级为圆圈数字徽章样式（①②③），换位时带有弹簧位移、数字滚动弹跳与置顶蓝光脉冲反馈（遵循减少动态效果设置）。生产构建、单测及 Playwright 隔离浏览器日间／夜间、420／460px 窄屏与刷新持久化验收通过（`scripts/test-step-reordering.cjs`，截图 `output/playwright/step-reorder-light.png` / `step-reorder-dark.png`）。
 

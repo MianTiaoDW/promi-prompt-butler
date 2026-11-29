@@ -33,6 +33,30 @@ import {
   getExampleImageUsage,
   putExampleImage
 } from "./example-image-store";
+import {
+  browserCreateFolder,
+  browserDeleteFolder,
+  browserDeleteImages,
+  browserListAssets,
+  browserMoveImages,
+  browserReadImage,
+  browserRenameFolder,
+  browserSaveImage,
+  nativeClipboardCheck,
+  nativeClipboardCommit,
+  nativeCreateFolder,
+  nativeDeleteFolder,
+  nativeDeleteImages,
+  nativeGetThumbnail,
+  nativeListAssets,
+  nativeMoveImages,
+  nativeOpenFolder,
+  nativePickFolder,
+  nativeReadImage,
+  nativeRenameFolder,
+  nativeSaveImage,
+  pingInspirationNativeHost
+} from "./inspiration-store";
 
 console.log("[Prompt Butler] Service Worker 启动中...");
 
@@ -326,6 +350,90 @@ chrome.runtime.onMessage.addListener((message: RuntimeRequestMessage, _sender, s
 
       if (message.type === "example-image:cleanup") {
         sendResponse({ ok: true, deleted: await cleanupOrphanExampleImages(message.payload.validPromptIds) });
+        return;
+      }
+
+      if (message.type === "inspiration:ping") {
+        sendResponse({ ok: true, status: await pingInspirationNativeHost() });
+        return;
+      }
+      if (message.type === "inspiration:pick-folder") {
+        sendResponse(await nativePickFolder(message.payload?.initialPath));
+        return;
+      }
+      if (message.type === "inspiration:open-folder") {
+        sendResponse(await nativeOpenFolder(message.payload.rootDir, message.payload.folderName));
+        return;
+      }
+      if (message.type === "inspiration:list") {
+        const res = message.payload.storageMode === "native"
+          ? await nativeListAssets(message.payload.rootDir)
+          : await browserListAssets();
+        sendResponse({ ok: true, ...res });
+        return;
+      }
+      if (message.type === "inspiration:create-folder") {
+        const res = message.payload.storageMode === "native"
+          ? await nativeCreateFolder(message.payload.rootDir, message.payload.folderName)
+          : await browserCreateFolder(message.payload.folderName);
+        sendResponse({ ok: true, ...res });
+        return;
+      }
+      if (message.type === "inspiration:rename-folder") {
+        const res = message.payload.storageMode === "native"
+          ? await nativeRenameFolder(message.payload.rootDir, message.payload.oldName, message.payload.newName)
+          : await browserRenameFolder(message.payload.oldName, message.payload.newName);
+        sendResponse({ ok: true, ...res });
+        return;
+      }
+      if (message.type === "inspiration:delete-folder") {
+        const res = message.payload.storageMode === "native"
+          ? await nativeDeleteFolder(message.payload.rootDir, message.payload.folderName)
+          : await browserDeleteFolder(message.payload.folderName);
+        sendResponse({ ok: true, ...res });
+        return;
+      }
+      if (message.type === "inspiration:save-image") {
+        const res = message.payload.storageMode === "native"
+          ? await nativeSaveImage(message.payload)
+          : await browserSaveImage(message.payload);
+        sendResponse({ ok: true, ...res });
+        return;
+      }
+      if (message.type === "inspiration:move-images") {
+        const res = message.payload.storageMode === "native"
+          ? await nativeMoveImages(message.payload.rootDir, message.payload.relativePaths, message.payload.targetFolder)
+          : await browserMoveImages(message.payload.relativePaths, message.payload.targetFolder);
+        sendResponse({ ok: true, ...res });
+        return;
+      }
+      if (message.type === "inspiration:delete-images") {
+        const res = message.payload.storageMode === "native"
+          ? await nativeDeleteImages(message.payload.rootDir, message.payload.relativePaths)
+          : await browserDeleteImages(message.payload.relativePaths);
+        sendResponse({ ok: true, ...res });
+        return;
+      }
+      if (message.type === "inspiration:thumbnail") {
+        const dataUrl = message.payload.storageMode === "native"
+          ? await nativeGetThumbnail(message.payload.rootDir, message.payload.relativePath, message.payload.maxSize)
+          : (await browserReadImage(message.payload.relativePath)).dataUrl;
+        sendResponse({ ok: true, dataUrl });
+        return;
+      }
+      if (message.type === "inspiration:read-image") {
+        const image = message.payload.storageMode === "native"
+          ? await nativeReadImage(message.payload.rootDir, message.payload.relativePath, message.payload.maxDimension)
+          : await browserReadImage(message.payload.relativePath);
+        sendResponse({ ok: true, ...image });
+        return;
+      }
+      if (message.type === "inspiration:clipboard-check") {
+        sendResponse(await nativeClipboardCheck(message.payload));
+        return;
+      }
+      if (message.type === "inspiration:clipboard-commit") {
+        sendResponse(await nativeClipboardCommit(message.payload));
         return;
       }
 

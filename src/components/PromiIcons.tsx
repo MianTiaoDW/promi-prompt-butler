@@ -88,3 +88,17 @@ export const ArrowUpToLine = icon("ArrowUpToLine", "supplement", [
 export const ArrowDown = icon("ArrowDown", "supplement", [
   ["path", { d: "M12 4v15m-5-5 4 4a1.4 1.4 0 0 0 2 0l4-4", stroke: "currentColor", strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" }]
 ]);
+export const FolderOpen = icon("FolderOpen", "FolderOpen", [
+  ["path", { d: "M21.67 14.3 21.27 19.3C21.12 20.83 21 22 18.29 22H5.71C3 22 2.88 20.83 2.73 19.3L2.33 14.3C2.25 13.47 2.51 12.7 2.98 12.11C2.99 12.1 2.99 12.1 3 12.09C3.55 11.42 4.38 11 5.31 11H18.69C19.62 11 20.44 11.42 20.98 12.07C20.99 12.08 21 12.09 21 12.1C21.49 12.69 21.76 13.46 21.67 14.3Z", fill: "currentColor" }],
+  ["path", { d: "M3.5 9.5V6.28C3.5 3.4 4.9 2 7.78 2H9.05C10.32 2 10.6 2.38 11.08 3.02L12.35 4.71C12.67 5.13 12.71 5.25 13.36 5.25H16.22C19.1 5.25 20.5 6.65 20.5 9.5V9.5H3.5Z", fill: "currentColor", opacity: 0.72 }]
+]);
+export const RefreshCw = icon("RefreshCw", "supplement", [
+  ["path", { d: "M20 12a8 8 0 1 1-2.34-5.66L20 8.5M20 4v4.5h-4.5", stroke: "currentColor", strokeWidth: 2.2, strokeLinecap: "round", strokeLinejoin: "round" }]
+]);
+export const Camera = icon("Camera", "Camera", [
+  ["path", { d: "M18 6h-.76c-.64 0-1.22-.39-1.46-.99l-.47-1.18A2 2 0 0 0 13.45 2.5h-2.9a2 2 0 0 0-1.86 1.33l-.47 1.18A1.57 1.57 0 0 1 6.76 6H6a4 4 0 0 0-4 4v7a4 4 0 0 0 4 4h12a4 4 0 0 0 4-4v-7a4 4 0 0 0-4-4Zm-6 11.75a4.25 4.25 0 1 1 0-8.5 4.25 4.25 0 0 1 0 8.5Z", fill: "currentColor" }],
+  ["circle", { cx: 12, cy: 13.5, r: 2.3, fill: "currentColor" }]
+]);
+export const CheckSquare = icon("CheckSquare", "TickSquare", [
+  ["path", { d: "M16.19 2H7.81C4.17 2 2 4.17 2 7.81v8.37C2 19.83 4.17 22 7.81 22h8.37c3.64 0 5.81-2.17 5.81-5.81V7.81C22 4.17 19.83 2 16.19 2Zm.59 7.7-5.67 5.67a.75.75 0 0 1-1.06 0l-2.83-2.83a.75.75 0 1 1 1.06-1.06l2.3 2.3 5.14-5.14a.75.75 0 1 1 1.06 1.06Z", fill: "currentColor" }]
+]);

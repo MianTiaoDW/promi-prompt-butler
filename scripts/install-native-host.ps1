@@ -21,6 +21,9 @@ try {
   & $compilerPath /nologo /target:exe /platform:x64 `
     "/out:$publishDirectory\PromptButler.TopMostHost.exe" `
     /reference:System.Web.Extensions.dll `
+    /reference:System.Drawing.dll `
+    /reference:System.Windows.Forms.dll `
+    /reference:Microsoft.VisualBasic.dll `
     (Join-Path $projectRoot 'native\PromptButler.TopMostHost\FrameworkHost.cs')
 
   if ($LASTEXITCODE -ne 0) {
