@@ -105,6 +105,7 @@ async function runNativeHostSmokeTest() {
     assert(ping.capabilities.includes("fs-sync"));
     assert(ping.capabilities.includes("recycle-bin"));
     assert(ping.capabilities.includes("clipboard-capture"));
+    assert(ping.capabilities.includes("batch-thumbnails"));
 
     const created = await sendNativeHost(exePath, { type: "inspiration:create-folder", rootDir, folderName: "张三" });
     assert.equal(created.ok, true);
@@ -130,6 +131,15 @@ async function runNativeHostSmokeTest() {
     assert.equal(listed1.folders.length, 1);
     assert.equal(listed1.folders[0].name, "张三");
     assert.equal(listed1.images.length, 1);
+
+    const batchThumbs = await sendNativeHost(exePath, {
+      type: "inspiration:thumbnails-batch",
+      rootDir,
+      relativePaths: [saved.item.id],
+      maxSize: 260
+    });
+    assert.equal(batchThumbs.ok, true);
+    assert(batchThumbs.thumbnails[saved.item.id].startsWith("data:image/"), "Batch thumbnail API must return valid dataUrl");
 
     const moved = await sendNativeHost(exePath, {
       type: "inspiration:move-images",
@@ -342,6 +352,15 @@ async function runBrowserChecks() {
                   }
                 }
                 callback({ ok: true, deleted, recycled: true });
+                return;
+              }
+              if (message.type === "inspiration:thumbnails-batch") {
+                const thumbnails = {};
+                for (const rel of p.relativePaths || []) {
+                  const img = fsState.images.find((entry) => entry.id === rel);
+                  if (img) thumbnails[rel] = img.dataUrl;
+                }
+                callback({ ok: true, thumbnails });
                 return;
               }
               if (message.type === "inspiration:thumbnail" || message.type === "inspiration:read-image") {

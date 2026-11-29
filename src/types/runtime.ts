@@ -195,6 +195,10 @@ export interface InspirationThumbnailMessage {
   type: "inspiration:thumbnail";
   payload: { storageMode: "native" | "browser"; rootDir: string; relativePath: string; maxSize?: number };
 }
+export interface InspirationThumbnailsBatchMessage {
+  type: "inspiration:thumbnails-batch";
+  payload: { storageMode: "native" | "browser"; rootDir: string; relativePaths: string[]; maxSize?: number };
+}
 export interface InspirationReadImageMessage {
   type: "inspiration:read-image";
   payload: { storageMode: "native" | "browser"; rootDir: string; relativePath: string; maxDimension?: number };
@@ -230,6 +234,7 @@ export type RuntimeRequestMessage =
   | InspirationMoveImagesMessage
   | InspirationDeleteImagesMessage
   | InspirationThumbnailMessage
+  | InspirationThumbnailsBatchMessage
   | InspirationReadImageMessage
   | InspirationClipboardCheckMessage
   | InspirationClipboardCommitMessage

@@ -234,6 +234,19 @@ export async function loadInspirationThumbnail(config: InspirationConfig, relati
   return res.dataUrl;
 }
 
+export async function loadInspirationThumbnailsBatch(
+  config: InspirationConfig,
+  relativePaths: string[],
+  maxSize = 260
+): Promise<Record<string, string>> {
+  if (relativePaths.length === 0) return {};
+  const res = await sendRuntimeMessage<{ ok: true; thumbnails?: Record<string, string> }>({
+    type: "inspiration:thumbnails-batch",
+    payload: { storageMode: config.storageMode, rootDir: config.rootDir, relativePaths, maxSize }
+  });
+  return res.thumbnails ?? {};
+}
+
 export async function loadInspirationImage(
   config: InspirationConfig,
   relativePath: string,

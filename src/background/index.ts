@@ -48,6 +48,7 @@ import {
   nativeDeleteFolder,
   nativeDeleteImages,
   nativeGetThumbnail,
+  nativeGetThumbnailsBatch,
   nativeListAssets,
   nativeMoveImages,
   nativeOpenFolder,
@@ -419,6 +420,24 @@ chrome.runtime.onMessage.addListener((message: RuntimeRequestMessage, _sender, s
           ? await nativeGetThumbnail(message.payload.rootDir, message.payload.relativePath, message.payload.maxSize)
           : (await browserReadImage(message.payload.relativePath)).dataUrl;
         sendResponse({ ok: true, dataUrl });
+        return;
+      }
+      if (message.type === "inspiration:thumbnails-batch") {
+        let thumbnails: Record<string, string> = {};
+        if (message.payload.storageMode === "native") {
+          thumbnails = await nativeGetThumbnailsBatch(
+            message.payload.rootDir,
+            message.payload.relativePaths,
+            message.payload.maxSize
+          );
+        } else {
+          for (const id of message.payload.relativePaths) {
+            try {
+              thumbnails[id] = (await browserReadImage(id)).dataUrl;
+            } catch {}
+          }
+        }
+        sendResponse({ ok: true, thumbnails });
         return;
       }
       if (message.type === "inspiration:read-image") {

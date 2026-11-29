@@ -113,8 +113,8 @@ internal static class FrameworkHost
                 return new
                 {
                     ok = true,
-                    version = 2,
-                    capabilities = new[] { "fs-sync", "recycle-bin", "clipboard-capture", "folder-picker" },
+                    version = 3,
+                    capabilities = new[] { "fs-sync", "recycle-bin", "clipboard-capture", "folder-picker", "batch-thumbnails" },
                     defaultRootDir = defaultDir
                 };
             }
@@ -297,6 +297,35 @@ internal static class FrameworkHost
                     throw new FileNotFoundException("图片不存在：" + rel);
                 string thumb = BuildThumbnailDataUrl(fullPath, maxSize);
                 return new { ok = true, dataUrl = thumb };
+            }
+
+            case "inspiration:thumbnails-batch":
+            {
+                string rootDir = ResolveRootDir(GetString(request, "rootDir"), false);
+                var relativePaths = GetStringList(request, "relativePaths");
+                int maxSize = GetInt(request, "maxSize", 260);
+                if (maxSize < 64) maxSize = 64;
+                if (maxSize > 480) maxSize = 480;
+                const int maxPayloadChars = 720 * 1024;
+                var thumbnails = new Dictionary<string, string>();
+                int totalChars = 0;
+
+                foreach (string rel in relativePaths)
+                {
+                    if (string.IsNullOrWhiteSpace(rel) || thumbnails.ContainsKey(rel)) continue;
+                    try
+                    {
+                        string fullPath = ResolveSafeFilePath(rootDir, rel);
+                        if (!File.Exists(fullPath)) continue;
+                        string thumb = BuildThumbnailDataUrl(fullPath, maxSize);
+                        if (thumbnails.Count > 0 && totalChars + thumb.Length > maxPayloadChars)
+                            break;
+                        thumbnails[rel] = thumb;
+                        totalChars += thumb.Length;
+                    }
+                    catch { }
+                }
+                return new { ok = true, thumbnails = thumbnails };
             }
 
             case "inspiration:read-image":

@@ -214,6 +214,30 @@ export async function nativeGetThumbnail(rootDir: string, relativePath: string, 
   return res.dataUrl;
 }
 
+export async function nativeGetThumbnailsBatch(rootDir: string, relativePaths: string[], maxSize = 260): Promise<Record<string, string>> {
+  if (relativePaths.length === 0) return {};
+  try {
+    const res = await sendNative<{ ok: true; thumbnails?: Record<string, string> }>({
+      type: "inspiration:thumbnails-batch",
+      rootDir,
+      relativePaths,
+      maxSize
+    });
+    return res.thumbnails ?? {};
+  } catch {
+    // Graceful fallback for older v2 native hosts that don't yet support batch thumbnails.
+    const out: Record<string, string> = {};
+    for (const rel of relativePaths.slice(0, 6)) {
+      try {
+        out[rel] = await nativeGetThumbnail(rootDir, rel, maxSize);
+      } catch {
+        // Ignore single failures.
+      }
+    }
+    return out;
+  }
+}
+
 export async function nativeReadImage(rootDir: string, relativePath: string, maxDimension = 0) {
   const first = await sendNative<{
     ok: true;

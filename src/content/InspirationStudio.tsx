@@ -35,7 +35,7 @@ import {
   fileToDataUrl,
   listInspirationAssets,
   loadInspirationImage,
-  loadInspirationThumbnail,
+  loadInspirationThumbnailsBatch,
   moveInspirationImages,
   openInspirationFolder,
   pickInspirationFolder,
@@ -48,6 +48,17 @@ import {
   updateInspirationFolderMeta,
   validateInspirationFolderName
 } from "../lib/inspiration-library";
+import {
+  getMemoryListSnapshot,
+  getMemoryPreview,
+  getMemoryThumbsForScope,
+  getScopeKey,
+  readPersistedThumbs,
+  setMemoryListSnapshot,
+  setMemoryPreview,
+  setMemoryThumb,
+  writePersistedThumbs
+} from "../lib/inspiration-cache";
 import { showToast } from "../lib/toast";
 import type {
   InspirationCaptureMode,
@@ -140,18 +151,36 @@ export function InspirationStudio({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const scopeKey = useMemo(() => getScopeKey(config.storageMode, config.rootDir), [config.rootDir, config.storageMode]);
   const [hostStatus, setHostStatus] = useState<InspirationHostStatus | null>(null);
   const [checkingHost, setCheckingHost] = useState(false);
   const [setupPathDraft, setSetupPathDraft] = useState(config.rootDir);
   const [showPathSettings, setShowPathSettings] = useState(false);
   const [savingSetup, setSavingSetup] = useState(false);
 
-  const [folders, setFolders] = useState<InspirationFolder[]>([]);
-  const [images, setImages] = useState<InspirationImageItem[]>([]);
+  const [rawFolders, setRawFolders] = useState<InspirationFolder[]>(() => getMemoryListSnapshot(scopeKey)?.folders ?? []);
+  const [images, setImages] = useState<InspirationImageItem[]>(() => getMemoryListSnapshot(scopeKey)?.images ?? []);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
-  const [thumbMap, setThumbMap] = useState<Record<string, string>>({});
-  const previewCacheRef = useRef(new Map<string, string>());
+  const [thumbMap, setThumbMap] = useState<Record<string, string>>(() => getMemoryThumbsForScope(scopeKey));
+
+  const folders = useMemo(
+    () => sortInspirationFolders(rawFolders, config.folderMeta),
+    [config.folderMeta, rawFolders]
+  );
+
+  // Sync RAM cache immediately when switching storage scope (e.g. changing rootDir).
+  useEffect(() => {
+    const snapshot = getMemoryListSnapshot(scopeKey);
+    if (snapshot) {
+      setRawFolders(snapshot.folders);
+      setImages(snapshot.images);
+    }
+    const cachedThumbs = getMemoryThumbsForScope(scopeKey);
+    if (Object.keys(cachedThumbs).length > 0) {
+      setThumbMap((prev) => ({ ...cachedThumbs, ...prev }));
+    }
+  }, [scopeKey]);
 
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const [folderNameDraft, setFolderNameDraft] = useState("");
@@ -207,8 +236,8 @@ export function InspirationStudio({
         : folders.map((folder) => folder.name);
       const nextNames = moveOrderedId(baseNames, sourceName, targetName);
       const nextConfig = await reorderInspirationFolders(nextNames);
-      const nextFolders = sortInspirationFolders(folders, nextConfig.folderMeta);
-      setFolders(nextFolders);
+      const nextFolders = sortInspirationFolders(rawFolders, nextConfig.folderMeta);
+      setRawFolders(nextFolders);
       onFoldersSync?.(nextFolders);
       onConfigChange(nextConfig);
       showToast("文件夹顺序已保存");
@@ -269,12 +298,14 @@ export function InspirationStudio({
 
   const refreshAssets = useCallback(async (targetConfig = config) => {
     if (!targetConfig.configured) return;
+    const targetScope = getScopeKey(targetConfig.storageMode, targetConfig.rootDir);
     setLoading(true);
     setLoadError("");
     try {
       const listed = await listInspirationAssets(targetConfig);
-      setFolders(listed.folders);
+      setRawFolders(listed.folders);
       setImages(listed.images);
+      setMemoryListSnapshot(targetScope, { folders: listed.folders, images: listed.images });
       onFoldersSync?.(listed.folders);
       setSelectedIds((current) => {
         const valid = new Set(listed.images.map((item) => item.id));
@@ -285,10 +316,15 @@ export function InspirationStudio({
       }
       const inlineThumbs: Record<string, string> = {};
       for (const img of listed.images) {
-        if (img.thumbnailUrl) inlineThumbs[img.id] = img.thumbnailUrl;
+        if (img.thumbnailUrl) {
+          inlineThumbs[img.id] = img.thumbnailUrl;
+          setMemoryThumb(targetScope, img, img.thumbnailUrl);
+        }
       }
-      if (Object.keys(inlineThumbs).length > 0) {
-        setThumbMap((prev) => ({ ...prev, ...inlineThumbs }));
+      const persistedThumbs = await readPersistedThumbs(targetScope, listed.images);
+      const merged = { ...persistedThumbs, ...inlineThumbs };
+      if (Object.keys(merged).length > 0) {
+        setThumbMap((prev) => ({ ...prev, ...merged }));
       }
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : "读取灵感集目录失败，请检查本地路径与同步助手。");
@@ -301,39 +337,80 @@ export function InspirationStudio({
     if (config.configured) {
       void refreshAssets(config);
     }
-  }, [config.configured, config.rootDir, config.storageMode, config.folderMeta, refreshToken, refreshAssets]);
+  }, [config.configured, config.rootDir, config.storageMode, refreshToken, refreshAssets]);
 
   const visibleImages = useMemo(
     () => images.filter((img) => img.folder === (activeFolder ?? "")),
     [activeFolder, images]
   );
 
-  // Lazy-load thumbnails for currently visible native images with gentle concurrency.
+  const backgroundImages = useMemo(
+    () => images.filter((img) => img.folder !== (activeFolder ?? "")),
+    [activeFolder, images]
+  );
+
+  // Batch-load uncached thumbnails: visible images first, then silently pre-warm subfolder images into RAM + IndexedDB.
   useEffect(() => {
-    if (!config.configured || config.storageMode !== "native") return;
-    const missing = visibleImages.filter((item) => !item.thumbnailUrl && !thumbMap[item.id]);
-    if (missing.length === 0) return;
+    if (!config.configured || config.storageMode !== "native" || images.length === 0) return;
 
     let cancelled = false;
-    let cursor = 0;
-    const workers = Array.from({ length: Math.min(4, missing.length) }, async () => {
-      while (!cancelled && cursor < missing.length) {
-        const target = missing[cursor++];
+    const loadMissingList = async (targets: InspirationImageItem[]) => {
+      const hydrated = await readPersistedThumbs(scopeKey, targets);
+      if (cancelled) return;
+      if (Object.keys(hydrated).length > 0) {
+        setThumbMap((prev) => ({ ...prev, ...hydrated }));
+      }
+
+      const missing = targets.filter((item) => !item.thumbnailUrl && !hydrated[item.id]);
+      if (missing.length === 0) return;
+
+      const byId = new Map(missing.map((item) => [item.id, item]));
+      let queue = missing.map((item) => item.id);
+      const BATCH_SIZE = 14;
+
+      while (!cancelled && queue.length > 0) {
+        const slice = queue.slice(0, BATCH_SIZE);
         try {
-          const url = await loadInspirationThumbnail(config, target.id, 280);
-          if (!cancelled && url) {
-            setThumbMap((prev) => (prev[target.id] === url ? prev : { ...prev, [target.id]: url }));
+          const batch = await loadInspirationThumbnailsBatch(config, slice, 260);
+          if (cancelled) return;
+          const entries: Array<{ item: InspirationImageItem; dataUrl: string }> = [];
+          const returnedIds = new Set<string>();
+          for (const [id, dataUrl] of Object.entries(batch)) {
+            const item = byId.get(id);
+            if (item && dataUrl) {
+              entries.push({ item, dataUrl });
+              returnedIds.add(id);
+            }
+          }
+          if (entries.length > 0) {
+            const patch: Record<string, string> = {};
+            for (const { item, dataUrl } of entries) patch[item.id] = dataUrl;
+            setThumbMap((prev) => ({ ...prev, ...patch }));
+            void writePersistedThumbs(scopeKey, entries);
+          }
+          if (returnedIds.size === 0) {
+            queue = queue.slice(BATCH_SIZE);
+          } else {
+            queue = queue.filter((id) => !returnedIds.has(id));
           }
         } catch {
-          // Ignore single thumbnail load failures so other tiles continue loading.
+          queue = queue.slice(BATCH_SIZE);
         }
       }
-    });
-    void Promise.all(workers);
+    };
+
+    void (async () => {
+      await loadMissingList(visibleImages);
+      if (!cancelled && backgroundImages.length > 0) {
+        // Silently pre-warm subfolder thumbnails so entering any folder displays instantaneously.
+        await loadMissingList(backgroundImages.slice(0, 60));
+      }
+    })();
+
     return () => {
       cancelled = true;
     };
-  }, [config, thumbMap, visibleImages]);
+  }, [backgroundImages, config, images.length, scopeKey, visibleImages]);
 
   useEffect(() => () => {
     if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current);
@@ -355,13 +432,13 @@ export function InspirationStudio({
     if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current);
     hoverTimerRef.current = window.setTimeout(() => {
       if (hoveredIdRef.current !== item.id) return;
-      const cached = previewCacheRef.current.get(item.id);
+      const cached = getMemoryPreview(scopeKey, item);
       const fallbackThumb = item.thumbnailUrl || thumbMap[item.id] || null;
       setHoverPreview({ item, rect, url: cached || fallbackThumb });
       if (!cached && config.storageMode === "native") {
         void loadInspirationImage(config, item.id, 1080)
           .then((loaded) => {
-            previewCacheRef.current.set(item.id, loaded.dataUrl);
+            setMemoryPreview(scopeKey, item, loaded.dataUrl);
             if (hoveredIdRef.current === item.id) {
               setHoverPreview((prev) => (prev && prev.item.id === item.id ? { ...prev, url: loaded.dataUrl } : prev));
             }
@@ -373,14 +450,14 @@ export function InspirationStudio({
 
   const openLightbox = async (item: InspirationImageItem) => {
     clearHoverPreview();
-    const fallbackUrl = previewCacheRef.current.get(item.id) || item.thumbnailUrl || thumbMap[item.id];
+    const fallbackUrl = getMemoryPreview(scopeKey, item) || item.thumbnailUrl || thumbMap[item.id];
     if (fallbackUrl) {
       setLightboxImage({ id: item.id, url: fallbackUrl, alt: item.name });
     }
     if (config.storageMode === "native") {
       try {
         const full = await loadInspirationImage(config, item.id, 0);
-        previewCacheRef.current.set(item.id, full.dataUrl);
+        setMemoryPreview(scopeKey, item, full.dataUrl);
         setLightboxImage({ id: item.id, url: full.dataUrl, alt: item.name });
       } catch {
         if (!fallbackUrl) showToast("读取原图失败，请重试", "error");
@@ -463,6 +540,7 @@ export function InspirationStudio({
             savedCount++;
             if (res.thumbnailUrl) {
               setThumbMap((prev) => ({ ...prev, [res.item.id]: res.thumbnailUrl! }));
+              void writePersistedThumbs(scopeKey, [{ item: res.item, dataUrl: res.thumbnailUrl }]);
             }
           } catch (error) {
             lastError = error instanceof Error ? error.message : "保存图片失败";
