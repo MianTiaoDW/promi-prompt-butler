@@ -12,6 +12,7 @@ import {
   Check,
   CheckSquare,
   Copy,
+  Download,
   FolderOpen,
   FolderPlus,
   ImagePlus,
@@ -23,6 +24,7 @@ import {
   X
 } from "../components/PromiIcons";
 import { getFolderColor } from "../lib/folder-colors";
+import { downloadSelfContainedNativeHostInstaller } from "../lib/native-host-installer";
 import { moveOrderedId } from "../lib/prompt-organization";
 import {
   CAPTURE_MODE_LABELS,
@@ -223,9 +225,25 @@ export function InspirationStudio({
 
   const [lightboxImage, setLightboxImage] = useState<{ id: string; url: string; alt: string } | null>(null);
   const [busyMessage, setBusyMessage] = useState("");
+  const [downloadingInstaller, setDownloadingInstaller] = useState(false);
 
   const extensionId = typeof chrome !== "undefined" && chrome.runtime?.id ? chrome.runtime.id : "<你的扩展ID>";
   const installCommand = `powershell -ExecutionPolicy Bypass -File scripts/install-native-host.ps1 -ExtensionId ${extensionId}`;
+
+  const handleDownloadInstaller = async () => {
+    if (downloadingInstaller) return;
+    setDownloadingInstaller(true);
+    try {
+      const filename = await downloadSelfContainedNativeHostInstaller(
+        typeof chrome !== "undefined" && chrome.runtime?.id ? chrome.runtime.id : undefined
+      );
+      showToast(`已下载 ${filename}，双击运行后点击「重新检测助手」即可`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "下载安装程序失败，请重试", "error");
+    } finally {
+      setDownloadingInstaller(false);
+    }
+  };
 
   const checkHost = useCallback(async () => {
     setCheckingHost(true);
@@ -694,24 +712,19 @@ export function InspirationStudio({
           <p>
             {hostStatus.message || "安装后即可启用真实磁盘文件夹同步、移入回收站，以及微信 / QQ / 系统截图监听。"}
           </p>
-          <div className="inspiration-host-command">
-            <code>{installCommand}</code>
+          <p className="text-[11.5px] opacity-85">
+            安装程序已自动写入当前扩展 ID，无需手动查找脚本或复制 ID：① 点击下方下载 → ② 双击刚下载的 .cmd 文件 → ③ 回到这里点「重新检测助手」。
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
               type="button"
-              className="ghost-button shrink-0 px-2.5 py-1.5 text-xs"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(installCommand);
-                  showToast("安装命令已复制");
-                } catch {
-                  showToast("复制失败，请手动选中复制");
-                }
-              }}
+              className="gradient-button px-3.5 py-1.5 text-xs min-h-[34px]"
+              disabled={downloadingInstaller}
+              onClick={() => void handleDownloadInstaller()}
             >
-              <Copy className="h-3.5 w-3.5" />复制命令
+              <Download className="h-3.5 w-3.5" />
+              {downloadingInstaller ? "生成安装程序中…" : "一键下载安装程序 (.cmd)"}
             </button>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
             <button type="button" className="ghost-button px-3 py-1.5 text-xs" disabled={checkingHost} onClick={() => void checkHost()}>
               <RefreshCw className={`h-3.5 w-3.5 ${checkingHost ? "animate-spin" : ""}`} />
               {checkingHost ? "检测中…" : "重新检测助手"}
@@ -720,10 +733,42 @@ export function InspirationStudio({
               先用浏览器内置空间体验
             </button>
           </div>
+          <details className="mt-2.5 text-xs">
+            <summary className="cursor-pointer select-none text-white/60">开发者方式：查看本地终端命令</summary>
+            <div className="inspiration-host-command mt-2">
+              <code>{installCommand}</code>
+              <button
+                type="button"
+                className="ghost-button shrink-0 px-2.5 py-1.5 text-xs"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(installCommand);
+                    showToast("安装命令已复制");
+                  } catch {
+                    showToast("复制失败，请手动选中复制");
+                  }
+                }}
+              >
+                <Copy className="h-3.5 w-3.5" />复制命令
+              </button>
+            </div>
+          </details>
         </div>
       ) : null}
 
       <div className="inspiration-setup-actions">
+        {hostStatus?.available ? (
+          <button
+            type="button"
+            className="ghost-button mr-auto px-3 py-2 text-xs"
+            disabled={downloadingInstaller}
+            title="下载免填扩展 ID 的单文件安装程序，方便换机或重新安装助手"
+            onClick={() => void handleDownloadInstaller()}
+          >
+            <Download className="h-3.5 w-3.5" />
+            {downloadingInstaller ? "生成中…" : "下载/更新本机助手"}
+          </button>
+        ) : null}
         {isModal ? (
           <button type="button" className="ghost-button px-4 py-2 text-xs" onClick={() => setShowPathSettings(false)}>
             取消

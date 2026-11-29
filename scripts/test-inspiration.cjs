@@ -520,9 +520,76 @@ async function runBrowserChecks() {
   }
 }
 
+async function runSelfContainedInstallerTest() {
+  if (process.platform !== "win32") return;
+  const result = await esbuild.build({
+    stdin: {
+      contents: 'export { buildSelfContainedNativeHostCmd } from "./src/lib/native-host-installer";',
+      resolveDir: path.resolve(__dirname, "..")
+    },
+    plugins: [
+      {
+        name: "vite-raw",
+        setup(build) {
+          build.onResolve({ filter: /\?raw$/ }, (args) => ({
+            path: path.resolve(args.resolveDir, args.path.replace(/\?raw$/, "")),
+            namespace: "raw-text"
+          }));
+          build.onLoad({ filter: /.*/, namespace: "raw-text" }, (args) => ({
+            contents: `export default ${JSON.stringify(fs.readFileSync(args.path, "utf8"))};`,
+            loader: "js"
+          }));
+        }
+      }
+    ],
+    bundle: true,
+    write: false,
+    platform: "node",
+    format: "cjs"
+  });
+  const loaded = { exports: {} };
+  new Function("module", "exports", "require", result.outputFiles[0].text)(loaded, loaded.exports, require);
+  const { buildSelfContainedNativeHostCmd } = loaded.exports;
+
+  const fakeExtId = "abcdefghijklmnopabcdefghijklmnop";
+  const cmdContent = buildSelfContainedNativeHostCmd(fakeExtId);
+  assert(/^[\x00-\x7F]+$/.test(cmdContent), "Generated .cmd installer must be pure ASCII for GBK/UTF-8 Windows safety");
+  assert(cmdContent.includes(fakeExtId), "Generated .cmd must pre-bind the current extension ID");
+
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "promi-cmd-test-"));
+  const cmdPath = path.join(tempDir, "Install-Promi-Helper.cmd");
+  const installDir = path.join(tempDir, "installed");
+  try {
+    fs.writeFileSync(cmdPath, cmdContent, "ascii");
+    execFileSync("cmd.exe", ["/c", cmdPath], {
+      env: {
+        ...process.env,
+        PROMI_INSTALL_DIR_OVERRIDE: installDir,
+        PROMI_SKIP_REGISTRY: "1",
+        PROMI_NO_PAUSE: "1"
+      },
+      stdio: "pipe"
+    });
+    const exePath = path.join(installDir, "PromptButler.TopMostHost.exe");
+    const manifestPath = path.join(installDir, "com.promptbutler.window.json");
+    assert(fs.existsSync(exePath), "Self-contained .cmd must compile and install PromptButler.TopMostHost.exe");
+    assert(fs.existsSync(manifestPath), "Self-contained .cmd must generate manifest JSON");
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    assert.deepEqual(manifest.allowed_origins, [`chrome-extension://${fakeExtId}/`]);
+
+    const ping = await sendNativeHost(exePath, { type: "inspiration:ping" });
+    assert.equal(ping.ok, true);
+    assert(ping.capabilities.includes("fs-sync"));
+    console.log("PASS: self-contained single-file .cmd installer builds working native host with bound extension ID");
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+}
+
 (async () => {
   await runUnitChecks();
   await runNativeHostSmokeTest();
+  await runSelfContainedInstallerTest();
   await runBrowserChecks();
 })().catch((error) => {
   console.error(error);
