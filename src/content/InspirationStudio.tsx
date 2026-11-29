@@ -1237,7 +1237,7 @@ export function InspirationStudio({
         ) : (
           <div className="prompt-asset-empty inspiration-empty-drop">
             <JellyState
-              expression="welcome"
+              expression="searching"
               message={
                 activeFolder
                   ? `「${activeFolder}」里还没有图片，可以把图片拖进来或直接截图收藏。`
