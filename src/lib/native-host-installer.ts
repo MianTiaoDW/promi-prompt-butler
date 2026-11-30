@@ -1,3 +1,4 @@
+import { strToU8, zipSync } from "fflate";
 import frameworkHostSource from "../../native/PromptButler.TopMostHost/FrameworkHost.cs?raw";
 
 const DEFAULT_FALLBACK_EXTENSION_ID = "kacphaiefjcgokdfakpjdpjplfpnkpai";
@@ -103,13 +104,35 @@ export function buildSelfContainedNativeHostCmd(extensionId: string): string {
   ].join("\r\n");
 }
 
+export function buildSelfContainedNativeHostZip(extensionId: string): Uint8Array {
+  const safeExtensionId = /^[a-p]{32}$/.test(extensionId) ? extensionId : DEFAULT_FALLBACK_EXTENSION_ID;
+  const cmdContent = buildSelfContainedNativeHostCmd(safeExtensionId);
+  const readmeContent = [
+    "Promi 提示词管家 - Windows 本机助手安装说明",
+    "",
+    `已自动绑定当前浏览器扩展 ID：${safeExtensionId}`,
+    "",
+    "安装步骤：",
+    "1. 双击本压缩包内的 Install-Promi-Helper.cmd（解压后双击或直接在压缩包内双击均可）。",
+    "2. 等待窗口显示 [OK] Promi local helper installed successfully! 后按任意键关闭。",
+    "3. 回到浏览器里的 Promi 提示词管家，点击「重新检测助手」或重新加载扩展即可生效。",
+    "",
+    "说明：仅使用 Windows 自带 .NET Framework，无需安装 Node.js 或 .NET SDK。"
+  ].join("\r\n");
+
+  return zipSync({
+    "Install-Promi-Helper.cmd": strToU8(cmdContent),
+    "安装说明.txt": strToU8("\uFEFF" + readmeContent)
+  });
+}
+
 export async function downloadSelfContainedNativeHostInstaller(extensionId?: string): Promise<string> {
   const resolvedId =
     extensionId ||
     (typeof chrome !== "undefined" && chrome.runtime?.id ? chrome.runtime.id : DEFAULT_FALLBACK_EXTENSION_ID);
-  const content = buildSelfContainedNativeHostCmd(resolvedId);
-  const filename = "Install-Promi-Helper.cmd";
-  const blob = new Blob([content], { type: "text/plain;charset=ascii" });
+  const zipped = buildSelfContainedNativeHostZip(resolvedId);
+  const filename = "Promi-Helper-Installer.zip";
+  const blob = new Blob([new Uint8Array(zipped)], { type: "application/zip" });
   const url = URL.createObjectURL(blob);
   try {
     if (typeof chrome !== "undefined" && chrome.downloads?.download) {

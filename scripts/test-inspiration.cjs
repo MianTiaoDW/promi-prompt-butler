@@ -541,9 +541,10 @@ async function runBrowserChecks() {
 
 async function runSelfContainedInstallerTest() {
   if (process.platform !== "win32") return;
+  const { unzipSync, strFromU8 } = require("fflate");
   const result = await esbuild.build({
     stdin: {
-      contents: 'export { buildSelfContainedNativeHostCmd } from "./src/lib/native-host-installer";',
+      contents: 'export { buildSelfContainedNativeHostCmd, buildSelfContainedNativeHostZip } from "./src/lib/native-host-installer";',
       resolveDir: path.resolve(__dirname, "..")
     },
     plugins: [
@@ -568,10 +569,14 @@ async function runSelfContainedInstallerTest() {
   });
   const loaded = { exports: {} };
   new Function("module", "exports", "require", result.outputFiles[0].text)(loaded, loaded.exports, require);
-  const { buildSelfContainedNativeHostCmd } = loaded.exports;
+  const { buildSelfContainedNativeHostZip } = loaded.exports;
 
   const fakeExtId = "abcdefghijklmnopabcdefghijklmnop";
-  const cmdContent = buildSelfContainedNativeHostCmd(fakeExtId);
+  const zipBytes = buildSelfContainedNativeHostZip(fakeExtId);
+  const entries = unzipSync(zipBytes);
+  assert(entries["Install-Promi-Helper.cmd"], "ZIP must contain Install-Promi-Helper.cmd");
+  assert(entries["安装说明.txt"], "ZIP must contain Chinese readme");
+  const cmdContent = strFromU8(entries["Install-Promi-Helper.cmd"]);
   assert(/^[\x00-\x7F]+$/.test(cmdContent), "Generated .cmd installer must be pure ASCII for GBK/UTF-8 Windows safety");
   assert(cmdContent.includes(fakeExtId), "Generated .cmd must pre-bind the current extension ID");
 
@@ -599,7 +604,8 @@ async function runSelfContainedInstallerTest() {
     const ping = await sendNativeHost(exePath, { type: "inspiration:ping" });
     assert.equal(ping.ok, true);
     assert(ping.capabilities.includes("fs-sync"));
-    console.log("PASS: self-contained single-file .cmd installer builds working native host with bound extension ID");
+    assert(ping.capabilities.includes("batch-thumbnails"));
+    console.log("PASS: Promi-Helper-Installer.zip extracts Install-Promi-Helper.cmd and compiles working v3 native host");
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
   }

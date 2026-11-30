@@ -266,7 +266,7 @@ export function InspirationStudio({
       const filename = await downloadSelfContainedNativeHostInstaller(
         typeof chrome !== "undefined" && chrome.runtime?.id ? chrome.runtime.id : undefined
       );
-      showToast(`已下载 ${filename}，双击运行后点击「重新检测助手」即可`);
+      showToast(`已下载 ${filename}，打开压缩包双击 Install-Promi-Helper.cmd 即可安装`);
     } catch (error) {
       showToast(error instanceof Error ? error.message : "下载安装程序失败，请重试", "error");
     } finally {
@@ -791,7 +791,7 @@ export function InspirationStudio({
             {hostStatus.message || "安装后即可启用真实磁盘文件夹同步、移入回收站，以及微信 / QQ / 系统截图监听。"}
           </p>
           <p className="text-[11.5px] opacity-85">
-            安装程序已自动写入当前扩展 ID，无需手动查找脚本或复制 ID：① 点击下方下载 → ② 双击刚下载的 .cmd 文件 → ③ 回到这里点「重新检测助手」。
+            安装包已自动写入当前扩展 ID，无需手动查找脚本或复制 ID：① 点击下方下载 ZIP → ② 打开压缩包双击 Install-Promi-Helper.cmd → ③ 回到这里点「重新检测助手」。
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
@@ -801,7 +801,7 @@ export function InspirationStudio({
               onClick={() => void handleDownloadInstaller()}
             >
               <Download className="h-3.5 w-3.5" />
-              {downloadingInstaller ? "生成安装程序中…" : "一键下载安装程序 (.cmd)"}
+              {downloadingInstaller ? "打包安装程序中…" : "一键下载安装程序 (.zip)"}
             </button>
             <button type="button" className="ghost-button px-3 py-1.5 text-xs" disabled={checkingHost} onClick={() => void checkHost()}>
               <RefreshCw className={`h-3.5 w-3.5 ${checkingHost ? "animate-spin" : ""}`} />
