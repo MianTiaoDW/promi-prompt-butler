@@ -3,7 +3,7 @@
 <p align="center">Turn ideas into prompts, prompts into images, and useful work into your own library.</p>
 <p align="center"><a href="README.md">简体中文</a> · <strong>English</strong></p>
 <p align="center">
-  <a href="https://github.com/MianTiaoDW/promi-prompt-butler/releases"><img src="https://img.shields.io/badge/version-1.6.0-0467FB" alt="v1.6.0" /></a>
+  <a href="https://github.com/MianTiaoDW/promi-prompt-butler/releases"><img src="https://img.shields.io/badge/version-1.6.1-0467FB" alt="v1.6.1" /></a>
   <img src="https://img.shields.io/badge/Chrome%20%2F%20Edge-MV3-0467FB" alt="Chrome / Edge MV3" />
   <img src="https://img.shields.io/badge/Windows%20%2F%20macOS-supported-0467FB" alt="Windows / macOS" />
 </p>
@@ -11,7 +11,7 @@
 
 Promi is a Chrome / Edge extension for AI art workflows. It brings prompt organization, AI prompt writing, and image generation into one workspace, with light, dark, and system themes.
 
-The current sharing build is **v1.6.0**. Bring your own model provider and API key. The extension does not include model credits; supported models and image parameters depend on your provider. The interface and detailed user guide are currently in Chinese; this page provides an English introduction and setup instructions.
+The current sharing build is **v1.6.1**. Bring your own model provider and API key. The extension does not include model credits; supported models and image parameters depend on your provider. The interface and detailed user guide are currently in Chinese; this page provides an English introduction and setup instructions.
 
 ## Three workspaces
 
@@ -88,7 +88,7 @@ Stack: React 18, TypeScript 5, Vite 5, Tailwind CSS 3, Framer Motion 12, and CRX
 ## Documentation and feedback
 
 - [User guide (Chinese)](docs/使用指南.md).
-- [v1.6.0 notes (Chinese)](docs/RELEASE_v1.6.0.md).
+- [v1.6.1 notes (Chinese)](docs/RELEASE_v1.6.1.md).
 - [Documentation index](docs/README.md), [project structure](docs/PROJECT_STRUCTURE.md), and [development handoff](docs/CODEX_HANDOFF.md) (Chinese).
 - [Report an issue](https://github.com/MianTiaoDW/promi-prompt-butler/issues): include your OS, browser, version, steps, and actual outcome. Hide credentials in screenshots.
 - [Icon attribution and license](docs/ICONSAX_NOTICE.md).

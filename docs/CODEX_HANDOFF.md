@@ -8,6 +8,8 @@
 
 ## 先说结论
 
+- 分享版本升级为 `1.6.1`：修复 Edge／Chrome 直接下载 `.cmd` 本机助手被强制改名为 `.txt` 的问题，改为动态打包 `Promi-Helper-Installer.zip`（内含预填当前 32 位扩展 ID 的自包含 `Install-Promi-Helper.cmd` 与中文安装说明）；完整包含 `1.6.0` 的灵感集与步骤排序等全部能力。package／锁文件／manifest 与使用说明已同步更新。
+
 - 分享版本升级为 `1.6.0`，包含提示词组步骤排序（圆圈序号 + 右下角胶囊工具栏）、灵感集图片收藏板块（本地目录同步、回收站、轻确认/连拍截图捕获、置顶彩色文件夹拖动排序、1:1 散图与悬停预览、内存+IndexedDB 缩略图缓存及 v3 批量缩略图）以及插件内一键下载免填 ID 单文件本机助手安装器。package／锁文件／manifest 与使用说明已同步更新。
 
 - 2026-11-30：新增一级工作区「灵感集」（导航顺序为 `提示词库 ｜ 灵感集 ｜ 创作 ｜ 图像工坊`），用于图片型提示词与灵感素材的本地化收藏与整理。首次打开引导设置本机存储目录（支持系统文件夹选择框、修改路径与一键打开资源管理器，未装本地助手时提供浏览器内置空间降级）；文件夹沿用现有彩色文件夹视觉并默认置顶，散图以 1:1 方形缩略图网格展示，悬停浮现原比例独立预览图、移开收回，点击看大图；支持网页/桌面拖拽、Ctrl+V 粘贴、单张及多选批量拖入文件夹；扩展 Windows 本地助手（`native/PromptButler.TopMostHost/FrameworkHost.cs` + `scripts/install-native-host.ps1`）实现本地真实目录镜像同步、删除先移入 Windows 回收站，以及「轻确认 5 秒浮条（防误收聊天截图）+ 连拍自动收图」双模式剪贴板截图捕获。生产构建、C# 助手真实盘/回收站实测、日间/夜间与 420px 窄屏 Playwright 验收通过（`scripts/test-inspiration.cjs`，截图 `output/playwright/inspiration-light.png` / `inspiration-dark.png` / `inspiration-hover-light.png`）。
