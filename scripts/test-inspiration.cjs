@@ -580,11 +580,20 @@ async function runSelfContainedInstallerTest() {
   assert(/^[\x00-\x7F]+$/.test(cmdContent), "Generated .cmd installer must be pure ASCII for GBK/UTF-8 Windows safety");
   assert(cmdContent.includes(fakeExtId), "Generated .cmd must pre-bind the current extension ID");
 
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "promi-cmd-test-"));
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "promi-cmd-中文 [测试]-"));
   const cmdPath = path.join(tempDir, "Install-Promi-Helper.cmd");
   const installDir = path.join(tempDir, "installed");
   const testRegSubKey = `Software\\PromiInstallerTest_${Date.now()}\\Nested\\com.promptbutler.window`;
   try {
+    // Seed an existing manifest with another browser's extension ID to verify allowed_origins merge!
+    fs.mkdirSync(installDir, { recursive: true });
+    const otherExtId = "ponmlkjihgfedcbaponmlkjihgfedcba";
+    fs.writeFileSync(
+      path.join(installDir, "com.promptbutler.window.json"),
+      JSON.stringify({ name: "com.promptbutler.window", allowed_origins: [`chrome-extension://${otherExtId}/`] }),
+      "utf8"
+    );
+
     fs.writeFileSync(cmdPath, cmdContent, "ascii");
     execFileSync("cmd.exe", ["/c", cmdPath], {
       env: {
@@ -600,7 +609,10 @@ async function runSelfContainedInstallerTest() {
     assert(fs.existsSync(exePath), "Self-contained .cmd must compile and install PromptButler.TopMostHost.exe");
     assert(fs.existsSync(manifestPath), "Self-contained .cmd must generate manifest JSON");
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-    assert.deepEqual(manifest.allowed_origins, [`chrome-extension://${fakeExtId}/`]);
+    assert.deepEqual(manifest.allowed_origins, [
+      `chrome-extension://${otherExtId}/`,
+      `chrome-extension://${fakeExtId}/`
+    ], "Installing for a second browser must preserve existing allowed_origins");
 
     const regVal = execFileSync("powershell.exe", [
       "-NoProfile",
