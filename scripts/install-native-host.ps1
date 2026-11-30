@@ -47,12 +47,17 @@ try {
     $utf8WithoutBom
   )
 
-  foreach ($registryPath in @(
-    "HKCU:\Software\Google\Chrome\NativeMessagingHosts\$hostName",
-    "HKCU:\Software\Microsoft\Edge\NativeMessagingHosts\$hostName"
+  foreach ($subKey in @(
+    "Software\Google\Chrome\NativeMessagingHosts\$hostName",
+    "Software\Microsoft\Edge\NativeMessagingHosts\$hostName"
   )) {
-    New-Item -Path $registryPath -Force | Out-Null
-    Set-Item -Path $registryPath -Value $hostManifest
+    $rk = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($subKey)
+    if ($null -eq $rk) { throw "Failed to create registry key: HKCU\$subKey" }
+    try {
+      $rk.SetValue("", $hostManifest, [Microsoft.Win32.RegistryValueKind]::String)
+    } finally {
+      $rk.Dispose()
+    }
   }
 
   Write-Host "Prompt Butler window pin host installed."

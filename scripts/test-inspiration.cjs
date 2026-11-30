@@ -583,13 +583,14 @@ async function runSelfContainedInstallerTest() {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "promi-cmd-test-"));
   const cmdPath = path.join(tempDir, "Install-Promi-Helper.cmd");
   const installDir = path.join(tempDir, "installed");
+  const testRegSubKey = `Software\\PromiInstallerTest_${Date.now()}\\Nested\\com.promptbutler.window`;
   try {
     fs.writeFileSync(cmdPath, cmdContent, "ascii");
     execFileSync("cmd.exe", ["/c", cmdPath], {
       env: {
         ...process.env,
         PROMI_INSTALL_DIR_OVERRIDE: installDir,
-        PROMI_SKIP_REGISTRY: "1",
+        PROMI_REG_SUBKEY_OVERRIDE: testRegSubKey,
         PROMI_NO_PAUSE: "1"
       },
       stdio: "pipe"
@@ -601,12 +602,27 @@ async function runSelfContainedInstallerTest() {
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
     assert.deepEqual(manifest.allowed_origins, [`chrome-extension://${fakeExtId}/`]);
 
+    const regVal = execFileSync("powershell.exe", [
+      "-NoProfile",
+      "-Command",
+      `$k=[Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('${testRegSubKey}'); try { $k.GetValue('') } finally { if($k){$k.Dispose()} }`
+    ]).toString("utf8").trim();
+    assert.equal(regVal, manifestPath, "Registry default value must point to the installed manifest JSON");
+
     const ping = await sendNativeHost(exePath, { type: "inspiration:ping" });
     assert.equal(ping.ok, true);
     assert(ping.capabilities.includes("fs-sync"));
     assert(ping.capabilities.includes("batch-thumbnails"));
-    console.log("PASS: Promi-Helper-Installer.zip extracts Install-Promi-Helper.cmd and compiles working v3 native host");
+    console.log("PASS: Promi-Helper-Installer.zip extracts Install-Promi-Helper.cmd, writes nested HKCU registry key & compiles working v3 native host");
   } finally {
+    try {
+      const topTestKey = testRegSubKey.split("\\").slice(0, 2).join("\\");
+      execFileSync("powershell.exe", [
+        "-NoProfile",
+        "-Command",
+        `[Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree('${topTestKey}', $false)`
+      ], { stdio: "ignore" });
+    } catch {}
     fs.rmSync(tempDir, { recursive: true, force: true });
   }
 }
