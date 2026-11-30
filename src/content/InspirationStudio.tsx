@@ -274,12 +274,19 @@ export function InspirationStudio({
     }
   };
 
-  const checkHost = useCallback(async () => {
+  const checkHost = useCallback(async (notify = false) => {
     setCheckingHost(true);
     try {
       const status = await pingInspirationHost();
       setHostStatus(status);
       setSetupPathDraft((current) => current || status.defaultRootDir || "");
+      if (notify) {
+        if (status.available) {
+          showToast("已成功连接到本机同步助手！");
+        } else {
+          showToast(`仍未检测到本机助手：${status.message || "请确认已运行安装程序并重新加载扩展"}`, "error");
+        }
+      }
       return status;
     } finally {
       setCheckingHost(false);
@@ -791,7 +798,7 @@ export function InspirationStudio({
             {hostStatus.message || "安装后即可启用真实磁盘文件夹同步、移入回收站，以及微信 / QQ / 系统截图监听。"}
           </p>
           <p className="text-[11.5px] opacity-85">
-            安装包已自动写入当前扩展 ID，无需手动查找脚本或复制 ID：① 点击下方下载 ZIP → ② 打开压缩包双击 Install-Promi-Helper.cmd → ③ 回到这里点「重新检测助手」。
+            当前扩展 ID：<code>{extensionId}</code>。安装包已自动写入此 ID：① 下载 ZIP → ② 打开并双击 Install-Promi-Helper.cmd（不要用其他电脑的包）→ ③ 回到这里点「重新检测助手」。
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <button
@@ -803,7 +810,7 @@ export function InspirationStudio({
               <Download className="h-3.5 w-3.5" />
               {downloadingInstaller ? "打包安装程序中…" : "一键下载安装程序 (.zip)"}
             </button>
-            <button type="button" className="ghost-button px-3 py-1.5 text-xs" disabled={checkingHost} onClick={() => void checkHost()}>
+            <button type="button" className="ghost-button px-3 py-1.5 text-xs" disabled={checkingHost} onClick={() => void checkHost(true)}>
               <RefreshCw className={`h-3.5 w-3.5 ${checkingHost ? "animate-spin" : ""}`} />
               {checkingHost ? "检测中…" : "重新检测助手"}
             </button>

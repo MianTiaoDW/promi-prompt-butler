@@ -78,16 +78,28 @@ try {
     $utf8WithoutBom
   )
 
-  foreach ($subKey in @(
+  $regSubKeys = @(
     "Software\Google\Chrome\NativeMessagingHosts\$hostName",
-    "Software\Microsoft\Edge\NativeMessagingHosts\$hostName"
-  )) {
-    $rk = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($subKey)
-    if ($null -eq $rk) { throw "Failed to create registry key: HKCU\$subKey" }
+    "Software\Microsoft\Edge\NativeMessagingHosts\$hostName",
+    "Software\Chromium\NativeMessagingHosts\$hostName",
+    "Software\BraveSoftware\Brave-Browser\NativeMessagingHosts\$hostName"
+  )
+  $views = @([Microsoft.Win32.RegistryView]::Registry64, [Microsoft.Win32.RegistryView]::Registry32)
+  foreach ($view in $views) {
+    $baseKey = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::CurrentUser, $view)
     try {
-      $rk.SetValue("", $hostManifest, [Microsoft.Win32.RegistryValueKind]::String)
+      foreach ($subKey in $regSubKeys) {
+        $rk = $baseKey.CreateSubKey($subKey)
+        if ($null -ne $rk) {
+          try {
+            $rk.SetValue("", $hostManifest, [Microsoft.Win32.RegistryValueKind]::String)
+          } finally {
+            $rk.Dispose()
+          }
+        }
+      }
     } finally {
-      $rk.Dispose()
+      $baseKey.Dispose()
     }
   }
 
