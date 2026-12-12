@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Promi 提示词管家 · 收藏、整理、复用你的提示词</title>
+  <meta name="description" content="在 Chrome 和 Edge 里整理提示词、收藏参考图，连接自己的 AI 服务生成提示词和图片。">
+  <link rel="icon" href="promi.png">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body id="top">
+<header>
+  <a class="logo" href="#top"><img src="promi.png" alt="" width="38" height="38">Promi</a>
+  <nav><a href="#tour">功能预览</a><a href="#install">安装指南</a><a href="#faq">常见问题</a></nav>
+  <a class="pill black" href="#install">获取插件 <span>↗</span></a>
+</header>
+<main>
+  <section class="hero">
+    <div class="pitch">
+      <small>Promi 提示词管家</small>
+      <h1>好用的提示词，<br>留给<em>下一次。</em></h1>
+      <p>把散落在聊天里的提示词、参考图和创作步骤收进浏览器。下次用到，搜一下就能复制。</p>
+      <div class="actions"><a class="pill" href="#install">下载 Promi <span>↓</span></a><a href="#tour">看看怎么用 <span>↘</span></a></div>
+      <div class="support">适用于桌面版 Chrome 和 Edge</div>
+    </div>
+    <div class="art" aria-hidden="true">
+      <div class="folder">
+        <div class="back"></div>
+        <div class="note"><b>✦　旅行海报</b><i></i><i></i><i></i></div>
+        <div class="photo"><img src="lake.svg" alt=""></div>
+        <div class="front"><strong>Promi</strong><span>✦</span></div>
+      </div>
+    </div>
+  </section>
+  <section id="tour">
+    <small>新版界面预览</small>
+    <h2>从第一张参考图，到下一次复用</h2>
+    <div class="choices" role="group" aria-label="切换功能截图">
+      <button aria-pressed="true" data-shot="lib">提示词库</button>
+      <button aria-pressed="false" data-shot="inspo">灵感集</button>
+      <button aria-pressed="false" data-shot="write">创作</button>
+      <button aria-pressed="false" data-shot="image">图像工坊</button>
+      <button aria-pressed="false" data-shot="dark">深色模式</button>
+    </div>
+    <p id="caption" aria-live="polite">按关键词查找，点一下复制。多步提示词也可以拖动排序。</p>
+    <a class="screen" href="lib.png" target="_blank" rel="noopener"><img width="1080" height="720" src="lib.png" alt="放大查看提示词库截图"></a>
+  </section>
+  <section id="install">
+    <div>
+      <small>安装指南</small>
+      <h2>把 Promi 放到手边</h2>
+      <a class="pill" href="https://github.com/MianTiaoDW/promi-prompt-butler/releases/download/v1.6.1/Promi-v1.6.1-20261130.zip">下载 v1.6.1 · ZIP <span>↓</span></a>
+      <p>当前公开版。上方预览的新版界面尚未包含在此安装包中。</p>
+    </div>
+    <ol>
+      <li>下载并解压安装包，保留里面的 <code>extension</code> 文件夹。</li>
+      <li>打开 Chrome 或 Edge 的扩展管理页，开启「开发者模式」。</li>
+      <li>点击「加载已解压的扩展程序」，选择 <code>extension</code> 文件夹，再将 Promi 固定到工具栏。</li>
+    </ol>
+  </section>
+  <section id="faq">
+    <h2>常见问题</h2>
+    <details><summary>整理提示词需要 API Key 吗？</summary><p>收藏、搜索和复制都可直接使用。生成、优化提示词或生成图片时，需要在配置中心连接相应服务。费用取决于所选服务商。</p></details>
+    <details><summary>我的提示词和图片存在哪里？</summary><p>提示词和示例图保存在当前浏览器本地。灵感集可以使用浏览器空间，也可以通过 Windows 本机助手保存到指定目录。调用 AI 时，相应输入会发给你配置的服务商。</p></details>
+    <details><summary>换电脑后如何继续用？</summary><p>先从提示词库导出包含提示词和示例图的 ZIP，再在新设备上导入。灵感集素材和创作历史请另行保存，插件内的生成图片历史只保留最近 50 条。</p></details>
+  </section>
+</main>
+<footer><a class="logo" href="#top"><img src="promi.png" alt="" width="32" height="32">Promi</a><a href="https://github.com/MianTiaoDW/promi-prompt-butler">GitHub ↗</a></footer>
+</body>
+</html>

@@ -114,8 +114,9 @@ export function PromptCard({
         <div className="prompt-card-actions">
           <button type="button" onClick={onMoveToTop} title="一键置顶" aria-label="一键置顶"><ArrowUpToLine className="h-4 w-4" /></button>
           <button type="button" className="prompt-drag-handle" draggable onDragStart={onDragStart} onDragEnd={onDragEnd} onKeyDown={onReorderKey} title="拖动调整顺序，也可用方向键调整" aria-label="调整提示词顺序"><GripVertical className="h-4 w-4" /></button>
-          <button type="button" onClick={onCopy} title="复制提示词" aria-label="复制提示词">
+          <button type="button" className="prompt-copy" data-copied={isCopied} onClick={onCopy} title={isCopied ? "已复制" : "复制提示词"} aria-label="复制提示词">
             {isCopied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            <span>{isCopied ? "已复制" : "复制"}</span>
           </button>
           {!collected ? <>
           <button type="button" onClick={onOptimize} disabled={isOptimizing} title="AI 优化" aria-label="AI 优化">

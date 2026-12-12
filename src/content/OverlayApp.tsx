@@ -1,7 +1,7 @@
 import RubberSegment from "../components/RubberSegment/RubberSegment";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowUp, Pin, Search, Settings, TutorialBook, X } from "../components/PromiIcons";
+import { ArrowUp, FolderOpen, Images, Sparkles, Image as ImageIcon, Pin, Search, Settings, TutorialBook, X } from "../components/PromiIcons";
 import { NewUserTutorial } from "./NewUserTutorial";
 import { TUTORIAL_SEEN_KEY, TUTORIAL_STEPS, type TutorialWorkspace } from "../lib/tutorial";
 
@@ -98,6 +98,7 @@ export function OverlayApp({
     }).catch(() => {});
     return () => { cancelled = true; };
   }, []);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [assetFilter, setAssetFilter] = useState<PromptAssetFilter>("all");
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -350,6 +351,7 @@ export function OverlayApp({
   );
 
   const openWorkspace = (workspace: "identity" | "library" | "inspiration" | "image") => {
+    contentScrollRef.current?.scrollTo({ top: 0 });
     setSearchQuery("");
     setQuickPromptRequest(null);
     if (workspace === "identity") {
@@ -518,24 +520,24 @@ export function OverlayApp({
           <nav className="workspace-navigation" aria-label="工作区">
             <RubberSegment
               items={[
-                { value: "library", label: "提示词库" },
-                { value: "inspiration", label: "灵感集" },
-                { value: "identity", label: "创作" },
-                { value: "image", label: "图像工坊" }
+                { value: "library", label: "提示词库", icon: <FolderOpen className="h-4 w-4" /> },
+                { value: "inspiration", label: "灵感集", icon: <Images className="h-4 w-4" /> },
+                { value: "identity", label: "创作", icon: <Sparkles className="h-4 w-4" /> },
+                { value: "image", label: "图像工坊", icon: <ImageIcon className="h-4 w-4" /> }
               ]}
               value={activeWorkspace}
               onChange={(value) => openWorkspace(value as "identity" | "library" | "inspiration" | "image")}
-              trackColor="var(--bg-control-glass)"
-              thumbColor="#0467FB"
-              textColor="var(--text-primary)"
-              activeTextColor="#ffffff"
+              trackColor="var(--nav-track)"
+              thumbColor="var(--nav-thumb)"
+              textColor="var(--text-secondary)"
+              activeTextColor="var(--nav-selected)"
               size="lg"
               radius={16}
-              inset={0}
+              inset={4}
               equalSlots
-              stretch={100}
+              stretch={42}
               squash={3}
-              speed={1}
+              speed={1.25}
               glide={75}
               draggable
               className="workspace-rubber-navigation"
@@ -545,11 +547,18 @@ export function OverlayApp({
 
           {activeWorkspace === "library" ? (
             <div className={`library-sticky-tools ${isLibraryStickyElevated ? "is-elevated" : ""}`}>
-          <label className="library-search-wrap">
-            <span className="sr-only">搜索提示词库</span>
+          <div className="library-search-wrap">
             <div className="relative">
               <Search className="library-search-icon" />
               <input
+                ref={searchRef}
+                aria-label="搜索提示词库"
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && searchQuery && !event.nativeEvent.isComposing) {
+                    event.stopPropagation();
+                    setSearchQuery("");
+                  }
+                }}
                 value={searchQuery}
                 onChange={(event) => {
                   setSearchQuery(event.target.value);
@@ -557,8 +566,12 @@ export function OverlayApp({
                 placeholder="搜索提示词、标签、关键词"
                 className="form-field library-search-field"
               />
+              {searchQuery && <button type="button" className="search-clear" aria-label="清空搜索" onClick={() => {
+                setSearchQuery("");
+                searchRef.current?.focus();
+              }}><X className="h-4 w-4" /></button>}
             </div>
-          </label>
+          </div>
 
           {recentQuickPrompts.length > 0 ? (
             <div className="library-recent-quick">
@@ -583,8 +596,7 @@ export function OverlayApp({
             </div>
           ) : null}
 
-          <div className="library-filter-group">
-            <span>我的资产</span>
+          <div className="library-filter-group" role="group" aria-label="我的资产">
             <div>
               {([
                 ["all", "全部"],
@@ -594,6 +606,7 @@ export function OverlayApp({
                 <button
                   key={id}
                   type="button"
+                  aria-pressed={assetFilter === id}
                   className={assetFilter === id ? "is-active" : ""}
                   onClick={() => {
                     setAssetFilter(id);
@@ -614,8 +627,8 @@ export function OverlayApp({
             key={activeWorkspace}
             className="mt-4 space-y-4"
             initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: shouldReduceMotion ? 0 : -4 }}
+            animate={{ opacity: 1, y: 0, pointerEvents: "auto" }}
+            exit={{ opacity: 0, pointerEvents: "none", transition: { duration: shouldReduceMotion ? 0 : 0.085 } }}
             transition={{ duration: shouldReduceMotion ? 0.06 : MOTION.pageMs / 1000, ease: MOTION.easeOut }}
           >
             {searchQuery.trim() ? (

@@ -391,7 +391,6 @@ export function RolePromptStudio(props: {
     <div className={`creator-workbench ${outputs.length > 0 ? "has-results" : ""}`}>
       <header className="creator-workbench-hero">
         <h1>创作提示词</h1>
-        <p>描述你的想法，让 AI 帮你生成专业提示词。</p>
       </header>
 
       <section className={`creator-input-surface creator-reference-dropzone${isReferenceDragOver ? " is-drag-over" : ""}`}
@@ -418,7 +417,6 @@ export function RolePromptStudio(props: {
         {isReferenceDragOver ? <div className="creator-reference-drop-overlay" aria-hidden="true"><Plus /><strong>松开添加参考图</strong><span>最多支持 8 张图片</span></div> : null}
         <div className="creator-input-heading">
           <div>
-            <div className="section-label">创意描述</div>
             <div className="section-hint">写下主体、场景、风格或想表达的氛围。</div>
           </div>
         </div>
