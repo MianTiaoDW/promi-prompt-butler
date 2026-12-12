@@ -6,7 +6,7 @@ export const THEME_STORAGE_KEY = "prompt-butler-theme";
 
 export function useTheme() {
   const rootRef = useRef<HTMLElement | null>(null);
-  const { value, setValue, isLoading } = useChromeStorage<ThemeMode>(THEME_STORAGE_KEY, "dark");
+  const { value, setValue, isLoading } = useChromeStorage<ThemeMode>(THEME_STORAGE_KEY, "light");
   const mode: ThemeMode = value === "light" || value === "system" ? value : "dark";
   const [systemDark, setSystemDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
   useEffect(() => {

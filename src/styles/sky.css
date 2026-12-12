@@ -1,0 +1,240 @@
+/* Shared atmospheric surface. Keep the image on a single layer behind the workspace. */
+.fluxora-shell, .settings-page {
+  --sky-header: clamp(68px, 12vh, 98px);
+  --sky-base: #101d34;
+  --sky-wash: #08234bbc;
+  --sky-ink: #f0f8ff;
+  --sky-muted: #bed1ed;
+  --sky-edge: #e3f4ff2e;
+  --sky-glass: #1b345c94;
+  --sky-paper: #1c304deb;
+  --sky-blue: #99d6ff;
+  --sky-depth: 0 7px 22px #071e401a, inset 0 1px 1px #ffffff14;
+  --nav-track: var(--sky-glass);
+  --nav-thumb: #42669a;
+  --nav-selected: #e9f6ff;
+  --text-primary: var(--sky-ink);
+  --text-secondary: var(--sky-muted);
+}
+[data-theme="light"] :is(.fluxora-shell,.settings-page),
+:host([data-theme="light"]) .fluxora-shell {
+  --sky-base: #edf6ff;
+  --sky-wash: #cef1ff55;
+  --sky-ink: #102f55;
+  --sky-muted: #3c5878;
+  --sky-edge: #ffffffdf;
+  --sky-glass: #ffffff70;
+  --sky-paper: #ffffffde;
+  --sky-blue: #075dbb;
+  --sky-depth: 0 9px 26px #3474b410, inset 0 1px 2px #fff;
+  --nav-thumb: #ffffffed;
+  --nav-selected: #0a396c;
+  --text-prompt-summary: #405875;
+  --text-tertiary: #536d8b;
+  --bg-input-core: #edf6ff;
+}
+section.fluxora-shell > .fluxora-background,
+main.settings-page.bg-canvas.min-h-screen {
+  background: linear-gradient(var(--sky-wash), var(--sky-base) min(630px, 88vh)),
+    var(--sky-image) center top / 100% min(560px, 80vh) no-repeat, var(--sky-base);
+}
+.fluxora-shell .fluxora-titlebar.glass-titlebar {
+  container: masthead / inline-size;
+  height: var(--sky-header);
+  min-height: var(--sky-header);
+  background: transparent;
+  border: 0;
+}
+.fluxora-titlebar .workspace-brand { margin: 0; gap: 8px; user-select: none; }
+.promi-cloud {
+  width: calc(var(--sky-header) * 1.35);
+  max-width: min(28cqw, 100%);
+  filter: drop-shadow(0 6px 6px #2e6db026);
+}
+.workspace-brand strong {
+  font: 900 clamp(23px,4cqw,38px)/1 "Arial Rounded MT Bold","Segoe UI",sans-serif;
+  letter-spacing: -.055em;
+  color: var(--sky-ink);
+}
+.workspace-brand > span {
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 650;
+  color: #214733;
+  background: #e1fc97;
+  border-radius: 24px;
+  transform: rotate(-6deg);
+}
+.fluxora-titlebar .workspace-system-controls {
+  border-radius: 40px;
+  background: var(--sky-glass);
+  border: 1px solid var(--sky-edge);
+  padding: 4px;
+  box-shadow: var(--sky-depth);
+}
+.fluxora-titlebar .workspace-system-controls .workspace-status-pill {
+  color: var(--sky-muted);
+  background: transparent;
+  border: 0;
+}
+.fluxora-titlebar .workspace-system-controls > .icon-button:not(.icon-button-active,:hover,:focus-visible) { color: var(--sky-ink); }
+@container masthead (max-width: 580px) {
+  .workspace-brand > span { display: none; }
+  .fluxora-titlebar .workspace-brand { gap: 3px; }
+}
+@container masthead (max-width: 445px) {
+  .workspace-brand strong { display: none; }
+  .fluxora-titlebar .workspace-system-controls { gap: 1px; }
+  .workspace-status-pill { padding-inline: 6px; }
+}
+@container masthead (max-width: 306px) {
+  .promi-cloud { max-width: 17cqw; }
+  .fluxora-titlebar .workspace-system-controls { gap: 0; padding: 1px; }
+  .workspace-system-controls .workspace-status-pill { padding-inline: 2px; font-size: 11px; }
+}
+
+/* A single sliding thumb keeps the icon labels and pointer targets in sync. */
+.fluxora-shell .fluxora-content { padding-top: 4px; }
+.fluxora-content .workspace-navigation { max-width: 780px; margin-bottom: 12px; }
+.workspace-navigation .workspace-rubber-navigation.rubber-segment {
+  box-shadow: var(--sky-depth), inset 0 0 0 1px var(--sky-edge);
+  --rs-ink: var(--sky-muted);
+}
+.workspace-navigation .rubber-segment__item { gap: 9px; font-weight: 600; }
+.workspace-navigation .rubber-segment__copy { font-weight: 700; }
+.sky-tile {
+  --top: #76caff; --bottom: #1466f6;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: white;
+  background: linear-gradient(155deg,var(--top),var(--bottom) 88%);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 2px #ffffffa6, inset 0 -2px 3px #152a601c, 0 3px 6px #1343751a;
+}
+.rubber-segment__item:nth-child(2) .sky-tile { --top: #d99dff; --bottom: #9454ee; }
+.rubber-segment__item:nth-child(3) .sky-tile { --top: #ffbb85; --bottom: #ff626f; }
+.rubber-segment__item:nth-child(4) .sky-tile { --top: #59dfc3; --bottom: #089297; }
+.sky-tile svg { width: 18px; height: 18px; }
+@container workspace (max-width: 490px) {
+  .workspace-navigation .workspace-rubber-navigation { --sky-nav-height: 78px; }
+  .workspace-navigation .workspace-rubber-navigation .rubber-segment__item {
+    flex-direction: column;
+    gap: 5px;
+    padding-inline: 0;
+    font-size: 12px;
+  }
+}
+.fluxora-content .library-sticky-tools {
+  background: transparent;
+  top: -4px;
+  border: 0;
+  padding-bottom: 4px;
+}
+.fluxora-content .library-sticky-tools.is-elevated {
+  background: var(--sky-paper);
+  box-shadow: var(--sky-depth);
+  border-radius: 0 0 20px 20px;
+}
+.fluxora-content .library-search-field.form-field {
+  height: 46px;
+  background: var(--sky-paper);
+  border-color: var(--sky-edge);
+  border-radius: 28px !important;
+  box-shadow: var(--sky-depth);
+}
+.fluxora-content .library-search-field.form-field:focus {
+  border-color: var(--sky-blue);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.library-search-wrap .search-clear { top: 7px; right: 7px; }
+.library-filter-group > div button { color: var(--sky-ink); }
+.library-filter-group > div button.is-active {
+  color: var(--sky-ink);
+  background: var(--nav-thumb);
+  box-shadow: var(--sky-depth);
+}
+.fluxora-shell .prompt-asset-section-heading h2, .creator-workbench .creator-workbench-hero h1 {
+  color: var(--sky-ink);
+  font-size: 21px;
+  letter-spacing: -.035em;
+  font-weight: 750;
+}
+.fluxora-shell .prompt-asset-section-heading .icon-button:not(:hover,:focus-visible) {
+  background: var(--sky-glass);
+  color: var(--sky-ink);
+  border: 1px solid var(--sky-edge);
+}
+.fluxora-shell .prompt-asset-section-heading { margin-bottom: 8px; }
+.fluxora-shell .prompt-asset-section-heading h2 + span {
+  color: var(--sky-muted);
+  font-weight: 600;
+  background: var(--sky-glass);
+  border-radius: 20px;
+  padding: 2px 8px;
+}
+.fluxora-shell .prompt-asset-grid { gap: 14px; }
+.fluxora-shell .prompt-asset-card:not(.is-dragging,.is-drop-target,.is-sort-preview),
+.fluxora-shell :is(.creator-input-surface:not(.is-drag-over),.image-compose-card,.inspiration-setup-card,.creator-settings-panel,.creator-output-card),
+.settings-page article.glass-card {
+  background: var(--sky-paper);
+  border: 1px solid var(--sky-edge);
+  box-shadow: var(--sky-depth);
+  border-radius: 24px;
+}
+.fluxora-shell .prompt-asset-card:not(.is-dragging,.is-drop-target,.is-sort-preview):is(:hover,:focus-within) {
+  background: var(--bg-prompt-card-hover);
+  border-color: var(--accent-border);
+  box-shadow: 0 9px 20px #154e9320;
+}
+.prompt-asset-card .prompt-card-open h3 { color: var(--sky-ink); font-weight: 700; }
+.prompt-card-footer .sky-step-count {
+  background: var(--accent-soft);
+  color: var(--sky-blue);
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+.fluxora-shell .prompt-card-actions .prompt-copy {
+  color: var(--sky-blue);
+  border-radius: 22px;
+}
+.fluxora-shell .prompt-card-actions .prompt-copy[data-copied="true"] { color: var(--status-online); }
+.fluxora-shell .gradient-button:not(:disabled), .settings-page .gradient-button:not(:disabled) {
+  background: linear-gradient(170deg,#388dfc,#095ee8);
+  border-radius: 32px;
+  color: white;
+  box-shadow: inset 0 1px 2px #ffffff80, 0 5px 12px #1269ec30;
+}
+.fluxora-shell .gradient-button:not(:disabled):hover, .settings-page .gradient-button:not(:disabled):hover {
+  background: linear-gradient(170deg,#2478ea,#0349c7);
+}
+.settings-page .settings-app-bar { background: var(--sky-glass); }
+@supports (backdrop-filter: blur(1px)) {
+  .workspace-navigation .rubber-segment, .fluxora-titlebar .workspace-system-controls,
+  .fluxora-content .library-sticky-tools.is-elevated, .settings-page .settings-app-bar {
+    backdrop-filter: blur(20px) saturate(130%);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .fluxora-shell, .settings-page, [data-theme="light"] :is(.fluxora-shell,.settings-page), :host([data-theme="light"]) .fluxora-shell { --sky-paper: var(--bg-surface-1); --sky-glass: var(--bg-surface-2); }
+  .workspace-navigation .rubber-segment, .fluxora-titlebar .workspace-system-controls,
+  .fluxora-content .library-sticky-tools.is-elevated, .settings-page .settings-app-bar { backdrop-filter: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .promi-cloud { transition: transform .45s cubic-bezier(.18,1.5,.4,1); }
+  .workspace-brand:hover .promi-cloud { transform: translateY(-3px) rotate(-7deg); }
+  .sky-tile { transition: transform .35s cubic-bezier(.18,1.45,.4,1); }
+  button:hover .sky-tile { transform: translateY(-2px) rotate(-7deg); }
+  .prompt-card-actions button, .workspace-system-controls > button { transition: scale .24s var(--ui-ease), background-color .16s, color .16s; }
+  .workspace-system-controls > button:active { scale: .94; }
+}
+@container workspace (max-width: 370px) {
+  .fluxora-shell .prompt-asset-section-heading { gap: 6px; padding-inline: 0; }
+  .fluxora-shell .prompt-asset-section-heading h2 { font-size: 17px; }
+  .prompt-asset-section-heading > div { gap: 4px; }
+  .prompt-asset-section-heading .prompt-add-button { padding-inline: 9px; font-size: 13px; }
+}
