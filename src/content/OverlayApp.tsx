@@ -1,7 +1,7 @@
 import RubberSegment from "../components/RubberSegment/RubberSegment";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowUp, FolderOpen, Images, Sparkles, Image as ImageIcon, Pin, Search, Settings, TutorialBook, X } from "../components/PromiIcons";
+import { ArrowUp, Pin, Search, Settings, TutorialBook, X } from "../components/PromiIcons";
 import { NewUserTutorial } from "./NewUserTutorial";
 import { TUTORIAL_SEEN_KEY, TUTORIAL_STEPS, type TutorialWorkspace } from "../lib/tutorial";
 
@@ -520,10 +520,10 @@ export function OverlayApp({
           <nav className="workspace-navigation" aria-label="工作区">
             <RubberSegment
               items={[
-                { value: "library", label: "提示词库", icon: <FolderOpen className="h-4 w-4" /> },
-                { value: "inspiration", label: "灵感集", icon: <Images className="h-4 w-4" /> },
-                { value: "identity", label: "创作", icon: <Sparkles className="h-4 w-4" /> },
-                { value: "image", label: "图像工坊", icon: <ImageIcon className="h-4 w-4" /> }
+                { value: "library", label: "提示词库" },
+                { value: "inspiration", label: "灵感集" },
+                { value: "identity", label: "创作" },
+                { value: "image", label: "图像工坊" }
               ]}
               value={activeWorkspace}
               onChange={(value) => openWorkspace(value as "identity" | "library" | "inspiration" | "image")}

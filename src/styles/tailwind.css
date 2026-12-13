@@ -5054,9 +5054,6 @@
   .library-filter-group { grid-area: 1 / 2; margin: 0; }
   .library-recent-quick { grid-column: 1 / -1; }
 }
-@container workspace (max-width: 448px) {
-  .workspace-rubber-navigation .rubber-segment__item svg { display: none; }
-}
 .prompt-asset-grid { gap: 14px; }
 .prompt-asset-section-heading { margin-bottom: 14px; }
 .prompt-asset-section-heading h2 { font-size: 18px; font-weight: 650; }
