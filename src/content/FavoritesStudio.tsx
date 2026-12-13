@@ -547,7 +547,7 @@ export function FavoritesStudio(props: {
 
   const promptCreateDialog = isCreatingPrompt ? (
             <div
-              className="absolute inset-x-0 bottom-0 top-[var(--sky-header,56px)] z-[2147483647] flex items-center justify-center bg-black/70 px-5 py-6 backdrop-blur-sm"
+              className="absolute inset-x-0 bottom-0 top-14 z-[2147483647] flex items-center justify-center bg-black/70 px-5 py-6 backdrop-blur-sm"
               onClick={() => {
                 setIsCreatingPrompt(false);
                 resetPromptDraft();

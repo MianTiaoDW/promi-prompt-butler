@@ -31,7 +31,7 @@ import { sessionStorageGet, sessionStorageSet, storageGet, storageSet } from "..
 import { showToast, subscribeToast, type ToastEvent } from "../lib/toast";
 import type { SavedPromptRecord } from "../types/prompt";
 import { MOTION } from "../lib/motion";
-import { cloudUrl, skyStyle } from "../lib/sky";
+import iconAssetPath from "../../icons/icon48.png";
 import { migrateLegacyPromptImages } from "../lib/example-images";
 
 interface OverlayAppProps {
@@ -72,6 +72,10 @@ export function OverlayApp({
 }: OverlayAppProps) {
   const shouldReduceMotion = useReducedMotion();
   const { isConfigured, isLoading, isServiceReady, settings } = useExtensionSettings();
+  const iconUrl =
+    typeof chrome !== "undefined" && chrome.runtime?.getURL
+      ? chrome.runtime.getURL(iconAssetPath.replace(/^\//, ""))
+      : iconAssetPath;
   const { rootRef: themeRootRef, mode: themeMode, setMode: setThemeMode } = useTheme();
   const [activeTab, setActiveTab] = useState<string>("角色设定");
   const [tutorialInitialIndex, setTutorialInitialIndex] = useState(() => {
@@ -124,18 +128,6 @@ export function OverlayApp({
   const sessionRestoredRef = useRef(false);
   const popupSessionRef = useRef<OverlaySessionState>(defaultOverlaySessionState);
   const contentScrollRef = useRef<HTMLDivElement | null>(null);
-  const navigationRef = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    const nav = navigationRef.current;
-    const root = contentScrollRef.current;
-    if (!nav || !root || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => {
-      setIsLibraryStickyElevated(!entry.isIntersecting);
-    }, { root });
-    observer.observe(nav);
-    return () => observer.disconnect();
-  }, []);
-
   const persistUiState = useCallback((state: OverlaySessionState) => {
     return embedded && !appWindow
       ? sessionStorageSet(POPUP_SESSION_KEY, state)
@@ -199,6 +191,7 @@ export function OverlayApp({
         if (contentScrollRef.current) {
           contentScrollRef.current.scrollTop = stored.scrollTop;
           setShowBackToTop(stored.scrollTop > 300);
+          setIsLibraryStickyElevated(stored.scrollTop > 8);
         }
         sessionRestoredRef.current = true;
       });
@@ -418,6 +411,7 @@ export function OverlayApp({
 
   const handleContentScroll = (scrollTop: number) => {
     setShowBackToTop(scrollTop > 300);
+    setIsLibraryStickyElevated(scrollTop > 8);
     if (!sessionRestoredRef.current) return;
     popupSessionRef.current = { ...popupSessionRef.current, scrollTop };
     if (sessionWriteTimerRef.current) clearTimeout(sessionWriteTimerRef.current);
@@ -455,7 +449,6 @@ export function OverlayApp({
   const panel = (
     <motion.section
       ref={themeRootRef}
-      style={skyStyle}
       onKeyDown={confirmInputOnEnter}
       onPointerDownCapture={confirmInputOnBlankClick}
       onCompositionStartCapture={startInputComposition}
@@ -467,11 +460,16 @@ export function OverlayApp({
     >
         <div className="fluxora-background" aria-hidden="true">
         </div>
-        <header className={`glass-titlebar fluxora-titlebar flex items-center justify-between px-4 ${embedded ? "" : "drag-handle cursor-move"}`}>
-          <div className="workspace-brand flex items-center" title="Promi 提示词管家">
-            <img className="promi-cloud" src={cloudUrl} alt="" draggable={false} />
-            <strong>Promi</strong>
-            <span>提示词管家</span>
+        <header className={`glass-titlebar fluxora-titlebar flex h-14 items-center justify-between px-4 ${embedded ? "" : "drag-handle cursor-move"}`}>
+          <div className="workspace-brand flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center">
+              <img src={iconUrl} alt="" className="h-9 w-9 object-contain" />
+            </div>
+            <div>
+              <div className="workspace-brand-name text-sm font-semibold tracking-[-0.02em] text-white" title="Promi 提示词管家">
+                Promi 提示词管家
+              </div>
+            </div>
           </div>
           <div className="workspace-system-controls flex items-center gap-2">
             <div data-no-drag className="workspace-status-pill flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-2 text-xs text-white/70">
@@ -519,13 +517,13 @@ export function OverlayApp({
           className="aura-content fluxora-content flex-1 overflow-y-auto"
           onScroll={(event) => handleContentScroll(event.currentTarget.scrollTop)}
         >
-          <nav ref={navigationRef} className="workspace-navigation" aria-label="工作区">
+          <nav className="workspace-navigation" aria-label="工作区">
             <RubberSegment
               items={[
-                { value: "library", label: "提示词库", icon: <span className="sky-tile"><FolderOpen className="h-4 w-4" /></span> },
-                { value: "inspiration", label: "灵感集", icon: <span className="sky-tile"><Images className="h-4 w-4" /></span> },
-                { value: "identity", label: "创作", icon: <span className="sky-tile"><Sparkles className="h-4 w-4" /></span> },
-                { value: "image", label: "图像工坊", icon: <span className="sky-tile"><ImageIcon className="h-4 w-4" /></span> }
+                { value: "library", label: "提示词库", icon: <FolderOpen className="h-4 w-4" /> },
+                { value: "inspiration", label: "灵感集", icon: <Images className="h-4 w-4" /> },
+                { value: "identity", label: "创作", icon: <Sparkles className="h-4 w-4" /> },
+                { value: "image", label: "图像工坊", icon: <ImageIcon className="h-4 w-4" /> }
               ]}
               value={activeWorkspace}
               onChange={(value) => openWorkspace(value as "identity" | "library" | "inspiration" | "image")}
@@ -534,12 +532,12 @@ export function OverlayApp({
               textColor="var(--text-secondary)"
               activeTextColor="var(--nav-selected)"
               size="lg"
-              radius={32}
-              inset={5}
+              radius={16}
+              inset={4}
               equalSlots
-              stretch={56}
+              stretch={42}
               squash={3}
-              speed={1.16}
+              speed={1.25}
               glide={75}
               draggable
               className="workspace-rubber-navigation"
@@ -628,13 +626,10 @@ export function OverlayApp({
           <motion.div
             key={activeWorkspace}
             className="mt-4 space-y-4"
-            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 9 }}
+            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 5 }}
             animate={{ opacity: 1, y: 0, pointerEvents: "auto" }}
             exit={{ opacity: 0, pointerEvents: "none", transition: { duration: shouldReduceMotion ? 0 : 0.085 } }}
-            transition={shouldReduceMotion ? { duration: 0 } : {
-              y: { type: "spring", stiffness: 480, damping: 34, mass: 0.78 },
-              opacity: { duration: 0.16, ease: MOTION.easeOut }
-            }}
+            transition={{ duration: shouldReduceMotion ? 0.06 : MOTION.pageMs / 1000, ease: MOTION.easeOut }}
           >
             {searchQuery.trim() ? (
               <FavoritesStudio

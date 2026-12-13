@@ -1,4 +1,3 @@
-import { cloudUrl, skyStyle } from "../lib/sky";
 import { useTheme } from "../hooks/useTheme";
 import { ImageParameterSelect } from "../content/ImageParameterSelect";
 import { NewUserTutorial } from "../content/NewUserTutorial";
@@ -199,6 +198,9 @@ export function OptionsApp() {
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const draftProviderPreset = getProviderPreset(draftSettings.provider);
   const effectiveDraftCatalog = getEffectiveModelCatalog(draftSettings);
+  const iconUrl = typeof chrome !== "undefined" && chrome.runtime?.getURL
+    ? chrome.runtime.getURL("icons/icon48.png")
+    : "/icons/icon48.png";
 
   useEffect(() => {
     setDraftSettings(settings);
@@ -397,11 +399,11 @@ export function OptionsApp() {
         : "text-secondary";
 
   return (
-    <main style={skyStyle} ref={guideRootRef} data-enter-confirm onKeyDown={confirmInputOnEnter} onPointerDownCapture={confirmInputOnBlankClick} onCompositionStartCapture={startInputComposition} onCompositionEndCapture={finishInputComposition} className="settings-page min-h-screen bg-canvas text-primary">
+    <main ref={guideRootRef} data-enter-confirm onKeyDown={confirmInputOnEnter} onPointerDownCapture={confirmInputOnBlankClick} onCompositionStartCapture={startInputComposition} onCompositionEndCapture={finishInputComposition} className="settings-page min-h-screen bg-canvas text-primary">
       <header className="settings-app-bar">
         <div className="mx-auto flex h-full w-full max-w-6xl items-center justify-between gap-4 px-6 md:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <img src={cloudUrl} alt="" className="w-16" />
+            <img src={iconUrl} alt="" className="h-9 w-9 rounded-[var(--radius-small)]" />
             <div className="min-w-0">
               <div className="truncate text-[15px] font-semibold tracking-[-0.02em]">提示词生成管家</div>
               <div className="text-xs text-tertiary">设置 / 模型连接</div>

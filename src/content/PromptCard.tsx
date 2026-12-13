@@ -110,7 +110,7 @@ export function PromptCard({
       <footer className="prompt-card-footer">
         {!collected ? <div className="prompt-asset-tags">
           {record.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}
-        </div> : <span className="sky-step-count">{group.steps.length} 步</span>}
+        </div> : <span className="whitespace-nowrap text-xs text-white/45">{group.steps.length} 步</span>}
         <div className="prompt-card-actions">
           <button type="button" onClick={onMoveToTop} title="一键置顶" aria-label="一键置顶"><ArrowUpToLine className="h-4 w-4" /></button>
           <button type="button" className="prompt-drag-handle" draggable onDragStart={onDragStart} onDragEnd={onDragEnd} onKeyDown={onReorderKey} title="拖动调整顺序，也可用方向键调整" aria-label="调整提示词顺序"><GripVertical className="h-4 w-4" /></button>
